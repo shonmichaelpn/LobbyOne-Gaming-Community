@@ -57,7 +57,7 @@ LobbyOne/
 ### Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/LobbyOne.git
+git clone https://github.com/shonmichaelpn/LobbyOne.git
 cd LobbyOne
 ```
 
