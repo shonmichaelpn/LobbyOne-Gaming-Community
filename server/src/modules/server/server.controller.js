@@ -304,7 +304,16 @@ export const joinServer = async (req, res) => {
         message: "Invalid invite code",
       });
     }
+    const banned = await ServerBan.exists({
+      server: server._id,
+      user: req.user._id,
+    });
 
+    if (banned) {
+      return res.status(403).json({
+          message: "You are banned from this server",
+      });
+    }    
     const isMember = server.members.some(
       (member) => member.toString() === req.user._id.toString()
     );
@@ -423,4 +432,223 @@ export const regenerateInvite = async (req, res) => {
             message: error.message,
         });
     }
+};
+
+// Kick Members //
+
+export const kickMember = async (req, res) => {
+  try {
+    const { serverId, memberId } = req.params;
+
+    const server = await Server.findById(serverId);
+
+    if (!server || server.isDeleted) {
+      return res.status(404).json({
+        message: "Server not found",
+      });
+    }
+
+    if (server.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only the owner can kick members",
+      });
+    }
+
+    if (memberId === server.owner.toString()) {
+      return res.status(400).json({
+        message: "Owner cannot be kicked",
+      });
+    }
+
+    const exists = server.members.some(
+      member => member.toString() === memberId
+    );
+
+    if (!exists) {
+      return res.status(404).json({
+        message: "Member not found",
+      });
+    }
+
+    server.members = server.members.filter(
+      member => member.toString() !== memberId
+    );
+
+    await server.save();
+
+    res.status(200).json({
+      message: "Member kicked successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// Ban Members //
+import ServerBan from "../serverBan/serverBan.model.js";
+
+export const banMember = async (req, res) => {
+  try {
+    const { serverId, memberId } = req.params;
+    const { reason } = req.body;
+
+    const server = await Server.findById(serverId);
+
+    if (!server || server.isDeleted) {
+      return res.status(404).json({
+        message: "Server not found",
+      });
+    }
+
+    if (server.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only the owner can ban members",
+      });
+    }
+
+    if (memberId === server.owner.toString()) {
+      return res.status(400).json({
+        message: "Owner cannot be banned",
+      });
+    }
+
+    await ServerBan.create({
+      server: serverId,
+      user: memberId,
+      bannedBy: req.user._id,
+      reason,
+    });
+
+    server.members = server.members.filter(
+      member => member.toString() !== memberId
+    );
+
+    await server.save();
+
+    res.status(200).json({
+      message: "Member banned successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// Unban Members //
+export const unbanMember = async (req, res) => {
+  try {
+    const { serverId, memberId } = req.params;
+
+    const server = await Server.findById(serverId);
+
+    if (!server || server.isDeleted) {
+      return res.status(404).json({
+        message: "Server not found",
+      });
+    }
+
+    if (server.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only the owner can unban members",
+      });
+    }
+
+    const result = await ServerBan.findOneAndDelete({
+      server: serverId,
+      user: memberId,
+    });
+
+    if (!result) {
+      return res.status(404).json({
+        message: "User is not banned",
+      });
+    }
+
+    res.status(200).json({
+      message: "Member unbanned successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// Transfer Ownership //
+export const transferOwnership = async (req, res) => {
+  try {
+    const { serverId } = req.params;
+    const { newOwnerId } = req.body;
+
+    const server = await Server.findById(serverId);
+
+    if (!server || server.isDeleted) {
+      return res.status(404).json({
+        message: "Server not found",
+      });
+    }
+
+    if (server.owner.toString() !== req.user._id.toString()) {
+      return res.status(403).json({
+        message: "Only the owner can transfer ownership",
+      });
+    }
+
+    const member = server.members.some(
+      m => m.toString() === newOwnerId
+    );
+
+    if (!member) {
+      return res.status(400).json({
+        message: "New owner must be a server member",
+      });
+    }
+
+    server.owner = newOwnerId;
+
+    await server.save();
+
+    res.status(200).json({
+      message: "Ownership transferred successfully",
+    });
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
+// Explore Public Servers //
+export const exploreServers = async (req, res) => {
+  try {
+    const servers = await Server.find({
+      isPublic: true,
+      isDeleted: false,
+    })
+      .select("name description icon members")
+      .limit(30)
+      .sort({ createdAt: -1 });
+
+    const result = servers.map(server => ({
+      _id: server._id,
+      name: server.name,
+      description: server.description,
+      icon: server.icon,
+      memberCount: server.members.length,
+    }));
+
+    res.status(200).json(result);
+
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
 };
