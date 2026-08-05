@@ -9,6 +9,7 @@ import connectDB from "./config/db.js";
 
 import "./jobs/deleteOldServers.js";
 import "./jobs/deleteOldClans.js"
+import "./jobs/deleteExpiredClanInvites.js";
 
 connectDB();
 

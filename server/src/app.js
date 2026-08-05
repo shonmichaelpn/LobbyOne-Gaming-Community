@@ -8,7 +8,7 @@ import friendRoutes from "./modules/friend/friend.routes.js";
 import serverRoutes from "./modules/server/server.routes.js";
 import channelRoutes from "./modules/channel/channel.routes.js";
 import clanRoutes from "./modules/clan/clan.routes.js";
-
+import clanInviteRoutes from "./modules/clanInvite/clanInvite.routes.js";
 
 const app = express();
 
@@ -27,6 +27,7 @@ app.use("/api/friends", friendRoutes);
 app.use("/api/servers", serverRoutes);
 app.use("/api/channels", channelRoutes);
 app.use("/api/clans", clanRoutes);
+app.use("/api/clan-invites", clanInviteRoutes);
 
 app.get("/", (req, res) => {
     res.send("Gaming Community API");
