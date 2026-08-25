@@ -185,3 +185,41 @@ export const searchUsers = async (req, res) => {
     });
   }
 };
+
+/* ----------------
+Theme Management 
+---------------- */
+
+export const updateTheme = async (req, res) => {
+  try {
+    const { theme } = req.body;
+
+    const allowedThemes = [
+      "neon-blue",
+      "light",
+      "dark",
+      "neon-red",
+    ];
+
+    if (!allowedThemes.includes(theme)) {
+      return res.status(400).json({
+        message: "Invalid theme",
+      });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      req.user._id,
+      { theme },
+      { new: true }
+    );
+
+    res.status(200).json({
+      message: "Theme updated successfully",
+      theme: user.theme,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};

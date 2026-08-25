@@ -1,0 +1,826 @@
+@import url("https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap");
+
+/* =========================================================
+   VARIABLES
+========================================================= */
+
+.welcome-page {
+  --welcome-bg: #0a0a0f;
+  --welcome-card: rgba(255, 255, 255, 0.05);
+  --welcome-card-border: rgba(255, 255, 255, 0.08);
+
+  --welcome-primary: #7c3aed;
+  --welcome-secondary: #06b6d4;
+  --welcome-accent: #ec4899;
+
+  --welcome-text: #e5e5ea;
+  --welcome-muted: #9ca3af;
+
+  min-height: 100vh;
+
+  background: var(--welcome-bg);
+  color: var(--welcome-text);
+
+  font-family: "Inter", sans-serif;
+
+  overflow-x: hidden;
+}
+
+/* =========================================================
+   GLOBAL
+========================================================= */
+
+.welcome-page *,
+.welcome-page *::before,
+.welcome-page *::after {
+  box-sizing: border-box;
+}
+
+.welcome-page button,
+.welcome-page a {
+  font-family: inherit;
+}
+
+.welcome-page a {
+  text-decoration: none;
+}
+
+/* =========================================================
+   NAVBAR
+========================================================= */
+
+.welcome-header {
+  position: fixed;
+
+  top: 0;
+  left: 0;
+  right: 0;
+
+  z-index: 50;
+}
+
+.welcome-navbar {
+  margin: 12px;
+
+  padding: 14px 20px;
+
+  min-height: 64px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-radius: 16px;
+
+  background: var(--welcome-card);
+
+  border: 1px solid var(--welcome-card-border);
+
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+/* =========================================================
+   BRAND
+========================================================= */
+
+.welcome-brand {
+  display: flex;
+  align-items: center;
+
+  gap: 10px;
+}
+
+.welcome-brand-mark {
+  width: 32px;
+  height: 32px;
+
+  border-radius: 8px;
+
+  background: linear-gradient(
+    135deg,
+    var(--welcome-primary),
+    var(--welcome-secondary)
+  );
+}
+
+.welcome-brand-text {
+  font-family: "Orbitron", sans-serif;
+
+  font-size: 18px;
+
+  font-weight: 700;
+
+  letter-spacing: 1px;
+
+  color: white;
+}
+
+.welcome-brand-text span {
+  color: var(--welcome-secondary);
+}
+
+/* =========================================================
+   NAV LINKS
+========================================================= */
+
+.welcome-nav-links {
+  display: flex;
+  align-items: center;
+
+  gap: 32px;
+
+  font-size: 14px;
+
+  font-weight: 500;
+}
+
+.welcome-nav-links a {
+  position: relative;
+
+  color: #c7c7d1;
+
+  transition: color 0.2s ease;
+}
+
+.welcome-nav-links a:hover {
+  color: white;
+}
+
+.welcome-nav-links a::after {
+  content: "";
+
+  position: absolute;
+
+  left: 0;
+  bottom: -5px;
+
+  width: 0;
+  height: 1px;
+
+  background: linear-gradient(
+    90deg,
+    var(--welcome-secondary),
+    var(--welcome-accent)
+  );
+
+  transition: width 0.25s ease;
+}
+
+.welcome-nav-links a:hover::after {
+  width: 100%;
+}
+
+/* =========================================================
+   NAV ACTIONS
+========================================================= */
+
+.welcome-nav-actions {
+  display: flex;
+  align-items: center;
+
+  gap: 12px;
+}
+
+.welcome-nav-actions a {
+  border: none;
+
+  cursor: pointer;
+
+  font-size: 14px;
+
+  font-weight: 600;
+}
+
+.welcome-login-button {
+  padding: 8px 16px;
+
+  background: transparent;
+
+  color: #c7c7d1;
+}
+
+.welcome-login-button:hover {
+  color: white;
+}
+
+.welcome-register-button {
+  padding: 9px 16px;
+
+  border-radius: 10px;
+
+  color: white;
+
+  background: linear-gradient(
+    135deg,
+    var(--welcome-primary),
+    #a855f7
+  );
+
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.2s ease;
+}
+
+.welcome-register-button:hover {
+  box-shadow:
+    0 0 28px rgba(124, 58, 237, 0.65),
+    0 0 60px rgba(124, 58, 237, 0.25);
+
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   HERO
+========================================================= */
+
+.welcome-hero {
+  position: relative;
+
+  min-height: 100vh;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 100px 24px 40px;
+
+  overflow: hidden;
+}
+
+/* =========================================================
+   AMBIENT ORBS
+========================================================= */
+
+.welcome-orb {
+  position: absolute;
+
+  border-radius: 50%;
+
+  filter: blur(90px);
+
+  opacity: 0.35;
+
+  pointer-events: none;
+}
+
+.welcome-orb-purple {
+  width: 420px;
+  height: 420px;
+
+  top: -80px;
+  left: -96px;
+
+  background: var(--welcome-primary);
+}
+
+.welcome-orb-cyan {
+  width: 380px;
+  height: 380px;
+
+  top: 33%;
+  right: -64px;
+
+  background: var(--welcome-secondary);
+}
+
+.welcome-orb-pink {
+  width: 300px;
+  height: 300px;
+
+  bottom: 0;
+  left: 33%;
+
+  background: var(--welcome-accent);
+}
+
+/* =========================================================
+   GRID FLOOR
+========================================================= */
+
+.welcome-grid-floor {
+  position: absolute;
+
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  height: 55%;
+
+  background-image:
+    linear-gradient(
+      rgba(124, 58, 237, 0.35) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      90deg,
+      rgba(6, 182, 212, 0.35) 1px,
+      transparent 1px
+    );
+
+  background-size: 60px 60px;
+
+  -webkit-mask-image: linear-gradient(
+    to top,
+    black 0%,
+    transparent 85%
+  );
+
+  mask-image: linear-gradient(
+    to top,
+    black 0%,
+    transparent 85%
+  );
+
+  transform:
+    perspective(500px)
+    rotateX(60deg);
+
+  transform-origin: bottom;
+
+  animation: welcomeGridMove 6s linear infinite;
+}
+
+@keyframes welcomeGridMove {
+  from {
+    background-position:
+      0 0,
+      0 0;
+  }
+
+  to {
+    background-position:
+      0 60px,
+      0 0;
+  }
+}
+
+/* =========================================================
+   SCANLINES
+========================================================= */
+
+.welcome-scanline {
+  position: absolute;
+
+  inset: 0;
+
+  background:
+    repeating-linear-gradient(
+      to bottom,
+      rgba(255, 255, 255, 0.025) 0px,
+      rgba(255, 255, 255, 0.025) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+
+  pointer-events: none;
+}
+
+/* =========================================================
+   HERO CONTENT
+========================================================= */
+
+.welcome-hero-content {
+  position: relative;
+
+  z-index: 10;
+
+  width: 100%;
+  max-width: 900px;
+
+  margin: 0 auto;
+
+  text-align: center;
+}
+
+/* =========================================================
+   ONLINE BADGE
+========================================================= */
+
+.welcome-online-badge {
+  display: inline-flex;
+
+  align-items: center;
+
+  gap: 8px;
+
+  padding: 6px 16px;
+
+  margin-bottom: 32px;
+
+  border-radius: 999px;
+
+  background: var(--welcome-card);
+
+  border: 1px solid var(--welcome-card-border);
+
+  backdrop-filter: blur(14px);
+
+  font-size: 12px;
+
+  font-weight: 500;
+
+  letter-spacing: 0.3px;
+
+  color: #d1d5db;
+}
+
+.welcome-status-dot {
+  width: 6px;
+  height: 6px;
+
+  flex-shrink: 0;
+
+  border-radius: 50%;
+
+  background: var(--welcome-secondary);
+
+  box-shadow:
+    0 0 8px var(--welcome-secondary);
+
+  animation: welcomeFlicker 4.5s infinite;
+}
+
+@keyframes welcomeFlicker {
+  0%,
+  19%,
+  21%,
+  23%,
+  25%,
+  54%,
+  56%,
+  100% {
+    opacity: 1;
+  }
+
+  20%,
+  22%,
+  24%,
+  55% {
+    opacity: 0.85;
+  }
+}
+
+/* =========================================================
+   TITLE
+========================================================= */
+
+.welcome-title {
+  margin: 0 0 24px;
+
+  font-family: "Orbitron", sans-serif;
+
+  font-size: clamp(48px, 7vw, 88px);
+
+  line-height: 1.05;
+
+  font-weight: 900;
+
+  letter-spacing: -2px;
+
+  color: white;
+
+  text-shadow:
+    0 0 40px rgba(124, 58, 237, 0.5),
+    0 0 80px rgba(6, 182, 212, 0.25);
+}
+
+.welcome-title span {
+  background:
+    linear-gradient(
+      90deg,
+      var(--welcome-secondary),
+      var(--welcome-primary) 50%,
+      var(--welcome-accent)
+    );
+
+  -webkit-background-clip: text;
+  background-clip: text;
+
+  color: transparent;
+}
+
+/* =========================================================
+   DESCRIPTION
+========================================================= */
+
+.welcome-description {
+  max-width: 620px;
+
+  margin: 0 auto 40px;
+
+  color: #9ca3af;
+
+  font-size: 16px;
+
+  line-height: 1.7;
+}
+
+/* =========================================================
+   CTA
+========================================================= */
+
+.welcome-cta {
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 16px;
+}
+
+.welcome-cta button,
+.welcome-cta a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+
+  min-width: 150px;
+
+  padding: 14px 32px;
+
+  border-radius: 12px;
+
+  font-family: "Orbitron", sans-serif;
+
+  font-size: 13px;
+
+  font-weight: 700;
+
+  letter-spacing: 1px;
+
+  cursor: pointer;
+  text-decoration: none;
+}
+
+/* Primary */
+
+.welcome-primary-button {
+  border: none;
+
+  color: white;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--welcome-primary),
+      #a855f7
+    );
+
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.2s ease;
+}
+
+.welcome-primary-button:hover {
+  box-shadow:
+    0 0 28px rgba(124, 58, 237, 0.65),
+    0 0 60px rgba(124, 58, 237, 0.25);
+
+  transform: translateY(-2px);
+}
+
+/* Outline */
+
+.welcome-outline-button {
+  border: 1px solid var(--welcome-secondary);
+
+  color: var(--welcome-secondary);
+
+  background: transparent;
+
+  transition:
+    box-shadow 0.3s ease,
+    transform 0.2s ease,
+    background 0.3s ease;
+}
+
+.welcome-outline-button:hover {
+  box-shadow:
+    0 0 24px rgba(6, 182, 212, 0.55);
+
+  background:
+    rgba(6, 182, 212, 0.08);
+
+  transform: translateY(-2px);
+}
+
+/* =========================================================
+   STATS
+========================================================= */
+
+.welcome-stats {
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  gap: 16px;
+
+  max-width: 500px;
+
+  margin: 64px auto 0;
+}
+
+.welcome-stat {
+  padding: 4px 20px;
+}
+
+.welcome-stat-middle {
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+
+  border-right: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.welcome-stat-number {
+  font-family: "Orbitron", sans-serif;
+
+  font-size: 28px;
+
+  font-weight: 700;
+
+  color: white;
+}
+
+.welcome-stat-label {
+  margin-top: 4px;
+
+  color: #6b7280;
+
+  font-size: 11px;
+
+  letter-spacing: 1px;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+
+.welcome-footer {
+  position: relative;
+
+  z-index: 10;
+
+  padding: 40px 24px;
+
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.welcome-footer-inner {
+  max-width: 1200px;
+
+  margin: 0 auto;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 24px;
+}
+
+.welcome-footer-brand {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  font-family: "Orbitron", sans-serif;
+
+  font-size: 14px;
+
+  font-weight: 700;
+
+  letter-spacing: 1px;
+
+  color: white;
+}
+
+.welcome-footer-brand span span {
+  color: var(--welcome-secondary);
+}
+
+.welcome-footer-mark {
+  width: 24px;
+  height: 24px;
+
+  border-radius: 6px;
+
+  background:
+    linear-gradient(
+      135deg,
+      var(--welcome-primary),
+      var(--welcome-secondary)
+    );
+}
+
+.welcome-footer-links {
+  display: flex;
+
+  align-items: center;
+
+  gap: 32px;
+}
+
+.welcome-footer-links a {
+  color: #6b7280;
+
+  font-size: 14px;
+
+  transition: color 0.2s ease;
+}
+
+.welcome-footer-links a:hover {
+  color: #d1d5db;
+}
+
+.welcome-copyright {
+  color: #4b5563;
+
+  font-size: 12px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (min-width: 768px) {
+  .welcome-navbar {
+    margin: 16px 24px;
+    padding: 14px 32px;
+  }
+}
+
+@media (max-width: 767px) {
+  .welcome-nav-links {
+    display: none;
+  }
+
+  .welcome-navbar {
+    margin: 12px;
+  }
+
+  .welcome-hero {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+
+  .welcome-title {
+    font-size: clamp(42px, 13vw, 64px);
+  }
+
+  .welcome-description {
+    font-size: 15px;
+  }
+
+  .welcome-cta {
+    flex-direction: column;
+  }
+
+  .welcome-cta button,
+  .welcome-cta a {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .welcome-stats {
+    max-width: 100%;
+    gap: 4px;
+  }
+
+  .welcome-stat {
+    padding: 4px 8px;
+  }
+
+  .welcome-stat-number {
+    font-size: 21px;
+  }
+
+  .welcome-stat-label {
+    font-size: 9px;
+  }
+
+  .welcome-footer-inner {
+    flex-direction: column;
+  }
+
+  .welcome-footer-links {
+    gap: 20px;
+  }
+
+  .welcome-copyright {
+    text-align: center;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-grid-floor,
+  .welcome-status-dot {
+    animation: none !important;
+  }
+}

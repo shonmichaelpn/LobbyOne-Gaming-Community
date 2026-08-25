@@ -1,0 +1,560 @@
+/* =========================================================
+   Login page — uses the global theme tokens from theme.css.
+   No colors are defined locally; everything reads var(--theme-*)
+   so this automatically follows data-theme="light" / "dark" /
+   "neon-red", etc.
+========================================================= */
+
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  display: flex;
+  flex-direction: column;
+
+  background: var(--theme-bg);
+  color: var(--theme-text-secondary);
+  font-family: "Inter", sans-serif;
+
+  overflow: hidden;
+}
+
+.login-page *,
+.login-page *::before,
+.login-page *::after {
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   AMBIENT BACKGROUND
+========================================================= */
+
+.login-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.login-orb-one {
+  width: 420px;
+  height: 420px;
+  top: -100px;
+  left: -110px;
+  background: var(--theme-glow-primary);
+}
+
+.login-orb-two {
+  width: 360px;
+  height: 360px;
+  bottom: -120px;
+  right: -100px;
+  background: var(--theme-glow-secondary);
+}
+
+.login-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+
+  background-image:
+    linear-gradient(var(--theme-glow-primary) 1px, transparent 1px),
+    linear-gradient(90deg, var(--theme-glow-secondary) 1px, transparent 1px);
+  background-size: 60px 60px;
+
+  -webkit-mask-image: linear-gradient(to top, black 0%, transparent 85%);
+  mask-image: linear-gradient(to top, black 0%, transparent 85%);
+
+  transform: perspective(500px) rotateX(60deg);
+  transform-origin: bottom;
+
+  animation: loginGridMove 6s linear infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+
+@keyframes loginGridMove {
+  from { background-position: 0 0, 0 0; }
+  to { background-position: 0 60px, 0 0; }
+}
+
+/* =========================================================
+   HEADER
+========================================================= */
+
+.login-header {
+  position: relative;
+  z-index: 10;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  padding: 24px 28px;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+
+  font-family: "Orbitron", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--theme-text);
+
+  text-decoration: none;
+}
+
+.login-brand-mark {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--theme-radius-sm);
+  background: var(--theme-gradient);
+}
+
+.login-brand span {
+  color: var(--theme-secondary);
+}
+
+.login-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+
+  color: var(--theme-text-nav);
+  font-size: 13px;
+  font-weight: 500;
+  text-decoration: none;
+
+  transition: color 0.2s ease, gap 0.2s ease;
+}
+
+.login-back:hover {
+  color: var(--theme-text);
+  gap: 9px;
+}
+
+/* =========================================================
+   CONTENT / CARD
+========================================================= */
+
+.login-content {
+  position: relative;
+  z-index: 10;
+
+  flex: 1;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  padding: 24px;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 408px;
+
+  padding: 38px 34px;
+
+  border-radius: var(--theme-radius-lg);
+  background: var(--theme-surface);
+  border: 1px solid var(--theme-border);
+
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+
+  animation: loginCardIn 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@keyframes loginCardIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* =========================================================
+   HEADING
+========================================================= */
+
+.login-heading {
+  margin-bottom: 28px;
+  text-align: center;
+}
+
+.login-eyebrow {
+  margin: 0 0 10px;
+  color: var(--theme-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+
+.login-heading h1 {
+  margin: 0 0 8px;
+  font-family: "Orbitron", sans-serif;
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  color: var(--theme-text);
+}
+
+.login-subtitle {
+  margin: 0;
+  color: var(--theme-text-muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+/* =========================================================
+   FORM
+========================================================= */
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.login-field label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--theme-text-secondary);
+  letter-spacing: 0.3px;
+}
+
+.login-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-input-icon {
+  position: absolute;
+  left: 14px;
+  color: var(--theme-text-muted);
+  pointer-events: none;
+}
+
+.login-field input {
+  width: 100%;
+
+  padding: 12px 14px 12px 40px;
+
+  border-radius: var(--theme-radius-md);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-border-soft);
+
+  color: var(--theme-text);
+  font-size: 14px;
+  font-family: inherit;
+
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.login-field input::placeholder {
+  color: var(--theme-text-muted);
+}
+
+.login-field input:focus {
+  outline: none;
+  border-color: var(--theme-secondary);
+  background: var(--theme-surface-hover);
+  box-shadow: 0 0 0 3px var(--theme-glow-secondary);
+}
+
+.login-password input {
+  padding-right: 42px;
+}
+
+.password-toggle {
+  position: absolute;
+  right: 12px;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  border: none;
+  background: transparent;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: var(--theme-radius-sm);
+
+  transition: color 0.2s ease, background 0.2s ease;
+}
+
+.password-toggle:hover {
+  color: var(--theme-text);
+  background: var(--theme-border-soft);
+}
+
+/* =========================================================
+   ERROR
+========================================================= */
+
+.login-error {
+  margin: 0;
+  padding: 10px 14px;
+
+  border-radius: var(--theme-radius-md);
+  border: 1px solid var(--theme-danger);
+  background: color-mix(in srgb, var(--theme-danger) 12%, transparent);
+
+  color: var(--theme-danger);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+/* =========================================================
+   OPTIONS
+========================================================= */
+
+.login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  margin-top: -4px;
+}
+
+.remember-me {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-size: 13px;
+  color: var(--theme-text-muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-me input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.remember-box {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+
+  border-radius: 5px;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-border-soft);
+
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.remember-me input:checked + .remember-box {
+  background: var(--theme-gradient);
+  border-color: transparent;
+}
+
+.remember-me input:checked + .remember-box::after {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 8px;
+  margin: 2px auto 0;
+  border: solid var(--theme-text);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.forgot-password {
+  border: none;
+  background: none;
+  color: var(--theme-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.forgot-password:hover {
+  color: var(--theme-text);
+  text-decoration: underline;
+}
+
+/* =========================================================
+   SUBMIT
+========================================================= */
+
+.login-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+
+  margin-top: 4px;
+  padding: 13px;
+
+  border: none;
+  border-radius: var(--theme-radius-md);
+
+  font-family: "Orbitron", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--theme-text);
+
+  background: var(--theme-gradient);
+  cursor: pointer;
+
+  transition: box-shadow 0.3s ease, transform 0.2s ease, opacity 0.2s ease;
+}
+
+.login-submit:hover:not(:disabled) {
+  box-shadow: 0 0 30px var(--theme-glow-primary), 0 0 60px var(--theme-glow-secondary);
+  transform: translateY(-2px);
+}
+
+.login-submit:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.login-spinner {
+  animation: loginSpin 0.8s linear infinite;
+}
+
+@keyframes loginSpin {
+  to { transform: rotate(360deg); }
+}
+
+/* =========================================================
+   DIVIDER
+========================================================= */
+
+.login-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  margin: 22px 0;
+
+  color: var(--theme-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+.login-divider::before,
+.login-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--theme-border);
+}
+
+/* =========================================================
+   GOOGLE
+========================================================= */
+
+.google-login {
+  width: 100%;
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+
+  padding: 11px;
+
+  border-radius: var(--theme-radius-md);
+  border: 1px solid var(--theme-border);
+  background: var(--theme-border-soft);
+
+  color: var(--theme-text-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.google-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+/* =========================================================
+   REGISTER LINK
+========================================================= */
+
+.login-register {
+  margin: 22px 0 0;
+  text-align: center;
+
+  color: var(--theme-text-muted);
+  font-size: 13.5px;
+}
+
+.login-register a {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 1px;
+  color: var(--theme-secondary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.2s ease, transform 0.2s ease, text-shadow 0.2s ease;
+}
+
+.login-register a:hover {
+  color: var(--theme-text);
+  text-shadow: 0 0 14px var(--theme-glow-secondary);
+  transform: translateY(-1px);
+}
+
+.login-register a:focus-visible {
+  outline: 2px solid var(--theme-secondary);
+  outline-offset: 4px;
+  border-radius: 3px;
+}
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 480px) {
+  .login-header {
+    padding: 18px 18px;
+  }
+
+  .login-card {
+    padding: 30px 22px;
+  }
+
+  .login-heading h1 {
+    font-size: 22px;
+  }
+}
+
+/* =========================================================
+   REDUCED MOTION
+========================================================= */
+
+@media (prefers-reduced-motion: reduce) {
+  .login-grid,
+  .login-card {
+    animation: none;
+  }
+}

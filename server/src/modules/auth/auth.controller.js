@@ -55,6 +55,7 @@ export const register = async (req, res) => {
         username: user.username,
         displayName: user.displayName,
         email: user.email,
+        theme: user.theme,
       },
     });
 
@@ -103,6 +104,7 @@ export const login = async (req, res) => {
         username: user.username,
         displayName: user.displayName,
         email: user.email,
+        theme: user.theme,
       },
     });
 
@@ -125,5 +127,18 @@ export const logout = (req, res) => {
 
   res.status(200).json({
     message: "Logged out successfully",
+  });
+};
+
+// Get current user
+export const getMe = async (req, res) => {
+  res.status(200).json({
+    user: {
+      id: req.user._id,
+      username: req.user.username,
+      displayName: req.user.displayName,
+      email: req.user.email,
+      theme: req.user.theme,
+    },
   });
 };

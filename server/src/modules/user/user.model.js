@@ -74,7 +74,14 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+
+    theme: {
+      type: String,
+      enum: ["neon-blue", "light", "dark", "neon-red"],
+      default: "neon-blue",
+    },
   },
+
   {
     timestamps: true,
   }
