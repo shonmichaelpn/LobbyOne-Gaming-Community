@@ -33,7 +33,10 @@ const validateClanAccess = async (
   userId
 ) => {
 
-  const clan = await getActiveClan(clanId);
+  const [clan, membership] = await Promise.all([
+    getActiveClan(clanId),
+    isClanMember(clanId, userId),
+  ]);
 
   if (!clan) {
     throw new AppError(
@@ -41,11 +44,6 @@ const validateClanAccess = async (
       404
     );
   }
-
-  const membership = await isClanMember(
-    clanId,
-    userId
-  );
 
   if (!membership) {
     throw new AppError(
@@ -110,12 +108,8 @@ export const getClanMessages = async ({
     userId
   );
 
-  // Total messages
-  const totalMessages = await ClanMessage.countDocuments({
-    clan: clanId,
-  });
-
-  // Fetch latest messages first
+  // Fetch one extra message rather than running a separate count query.
+  // The client only needs to know whether another page is available.
   const messages = await ClanMessage.find({
     clan: clanId,
   })
@@ -133,12 +127,19 @@ export const getClanMessages = async ({
     })
     .sort({ createdAt: -1 })
     .skip(skip)
-    .limit(limit);
+    .limit(limit + 1)
+    .lean();
+
+  const hasNextPage = messages.length > limit;
+
+  if (hasNextPage) {
+    messages.pop();
+  }
 
   const formattedMessages = messages
   .reverse()
   .map((message) => {
-      const msg = message.toObject();
+      const msg = message;
 
       if (msg.isDeleted) {
           msg.content = "This message was deleted.";
@@ -158,9 +159,7 @@ export const getClanMessages = async ({
     pagination: {
       page,
       limit,
-      totalMessages,
-      totalPages: Math.ceil(totalMessages / limit),
-      hasNextPage: page * limit < totalMessages,
+      hasNextPage,
     },
   };
 };

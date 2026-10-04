@@ -4,6 +4,7 @@ import Welcome from "./pages/Welcome";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
+import Clans from "./pages/Clans";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
@@ -21,6 +22,7 @@ function App() {
         {/* Protected routes */}
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
+          <Route path="/clans" element={<Clans />} />
         </Route>
       </Routes>
     </BrowserRouter>

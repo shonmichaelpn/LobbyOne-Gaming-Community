@@ -1,48 +1,52 @@
 /* =====================================================
-   LOBBYONE — THEME SYSTEM
+   LOBBYONE — THEME SYSTEM (gaming-UI palette pass)
+   Roles: bg/surface = base panels · primary = hero CTA/active
+   secondary = supporting action/live-state · accent = rare
+   emphasis only (badges, flashes) — per gaming-UI color guidance
 ===================================================== */
 
 /* =====================================================
-   DEFAULT / NEON BLUE
+   DEFAULT / NEON BLUE  →  "Dark Mode Pro" style
+   (calm blue primary, teal secondary, pink reserved for rare badges)
 ===================================================== */
 
 :root {
-  --theme-bg: #0a0a0f;
-  --theme-bg-secondary: #11101a;
+  --theme-bg: #0d1117;
+  --theme-bg-secondary: #0a0c10;
 
-  --theme-surface: #171027;
-  --theme-surface-hover: #211638;
+  --theme-surface: #161b22;
+  --theme-surface-hover: #1f2530;
 
-  --theme-primary: #7c3aed;
-  --theme-secondary: #06b6d4;
-  --theme-accent: #ec4899;
+  --theme-primary: #58a6ff;
+  --theme-secondary: #22d3ee;
+  --theme-accent: #f778ba;
 
-  --theme-text: #ffffff;
-  --theme-text-secondary: #e5e5ea;
-  --theme-text-muted: #9ca3af;
-  --theme-text-nav: #aaa7b6;
+  --theme-text: #f0f6fc;
+  --theme-text-secondary: #c9d1d9;
+  --theme-text-muted: #8b949e;
+  --theme-text-nav: #9da7b3;
 
   --theme-border: rgba(255, 255, 255, 0.08);
   --theme-border-soft: rgba(255, 255, 255, 0.05);
   --theme-border-subtle: rgba(255, 255, 255, 0.05);
 
-  --theme-success: #20d46a;
-  --theme-danger: #ef4444;
+  --theme-success: #3fb950;
+  --theme-danger: #f85149;
 
   --theme-gradient: linear-gradient(
     135deg,
-    #7c3aed,
-    #06b6d4
+    #58a6ff,
+    #22d3ee
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #7c3aed,
-    #ec4899
+    #58a6ff,
+    #f778ba
   );
 
-  --theme-glow-primary: rgba(124, 58, 237, 0.25);
-  --theme-glow-secondary: rgba(6, 182, 212, 0.18);
+  --theme-glow-primary: rgba(88, 166, 255, 0.22);
+  --theme-glow-secondary: rgba(34, 211, 238, 0.16);
 
   --theme-radius-sm: 8px;
   --theme-radius-md: 12px;
@@ -51,132 +55,135 @@
 
 
 /* =====================================================
-   LIGHT
+   LIGHT  →  same roles, light surfaces, darkened for contrast
 ===================================================== */
 
 [data-theme="light"] {
-  --theme-bg: #f4f5f8;
-  --theme-bg-secondary: #e9ebf1;
+  --theme-bg: #f7f8fa;
+  --theme-bg-secondary: #eef1f4;
 
   --theme-surface: #ffffff;
-  --theme-surface-hover: #f0f1f5;
+  --theme-surface-hover: #eef2f5;
 
-  --theme-primary: #6341d8;
-  --theme-secondary: #089bb5;
-  --theme-accent: #d9468c;
+  --theme-primary: #1c7ed6;
+  --theme-secondary: #0f9b96;
+  --theme-accent: #d6467f;
 
-  --theme-text: #171821;
-  --theme-text-secondary: #4f5260;
-  --theme-text-muted: #777b89;
-  --theme-text-nav: #626574;
+  --theme-text: #16181d;
+  --theme-text-secondary: #4b4f58;
+  --theme-text-muted: #767a84;
+  --theme-text-nav: #5c616b;
 
-  --theme-border: rgba(20, 22, 30, 0.10);
-  --theme-border-soft: rgba(20, 22, 30, 0.06);
-  --theme-border-subtle: rgba(20, 22, 30, 0.06);
+  --theme-border: rgba(20, 20, 24, 0.10);
+  --theme-border-soft: rgba(20, 20, 24, 0.06);
+  --theme-border-subtle: rgba(20, 20, 24, 0.06);
 
-  --theme-success: #16a85a;
+  --theme-success: #1a9c57;
   --theme-danger: #dc3545;
 
   --theme-gradient: linear-gradient(
     135deg,
-    #6341d8,
-    #089bb5
+    #1c7ed6,
+    #0f9b96
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #6341d8,
-    #d9468c
+    #1c7ed6,
+    #d6467f
   );
 
-  --theme-glow-primary: rgba(99, 65, 216, 0.18);
-  --theme-glow-secondary: rgba(8, 155, 181, 0.14);
+  --theme-glow-primary: rgba(28, 126, 214, 0.15);
+  --theme-glow-secondary: rgba(15, 155, 150, 0.12);
 }
 
 
 /* =====================================================
-   DARK
+   DARK  →  "Tactical Stealth" style: muted, serious,
+   pale teal system accent, red reserved for rare markers
 ===================================================== */
 
 [data-theme="dark"] {
-  --theme-bg: #111216;
-  --theme-bg-secondary: #0d0e11;
+  --theme-bg: #0d0d0d;
+  --theme-bg-secondary: #090909;
 
-  --theme-surface: #191a1f;
-  --theme-surface-hover: #222329;
+  --theme-surface: #1a1a1a;
+  --theme-surface-hover: #242424;
 
-  --theme-primary: #777982;
-  --theme-secondary: #999aa2;
-  --theme-accent: #b5b6bc;
+  --theme-primary: #6c757d;
+  --theme-secondary: #a8dadc;
+  --theme-accent: #e63946;
 
-  --theme-text: #eeeeef;
-  --theme-text-secondary: #c3c4c9;
-  --theme-text-muted: #85868d;
-  --theme-text-nav: #a1a2a8;
+  --theme-text: #f1f1f2;
+  --theme-text-secondary: #c7c8ca;
+  --theme-text-muted: #8a8b8f;
+  --theme-text-nav: #9fa0a4;
 
   --theme-border: rgba(255, 255, 255, 0.08);
   --theme-border-soft: rgba(255, 255, 255, 0.05);
   --theme-border-subtle: rgba(255, 255, 255, 0.05);
 
   --theme-success: #35c979;
-  --theme-danger: #e85b6c;
+  --theme-danger: #e63946;
 
   --theme-gradient: linear-gradient(
     135deg,
-    #555860,
-    #8b8d95
+    #52565c,
+    #a8dadc
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #666870,
-    #a1a2a8
+    #6c757d,
+    #e63946
   );
 
-  --theme-glow-primary: rgba(255, 255, 255, 0.08);
-  --theme-glow-secondary: rgba(255, 255, 255, 0.05);
+  --theme-glow-primary: rgba(108, 117, 125, 0.10);
+  --theme-glow-secondary: rgba(168, 218, 220, 0.08);
 }
 
 
 /* =====================================================
-   NEON RED / ORANGE
+   NEON RED / ORANGE  →  "Boss Fight Red" style:
+   red/orange lead, gold reserved for brief flashes,
+   teal added as a defensive/cooldown counterpoint
 ===================================================== */
 
 [data-theme="neon-red"] {
-  --theme-bg: #0d0809;
-  --theme-bg-secondary: #150b0d;
+  --theme-bg: #1c1b22;
+  --theme-bg-secondary: #150e12;
 
-  --theme-surface: #1b1113;
-  --theme-surface-hover: #281619;
+  --theme-surface: #241a1f;
+  --theme-surface-hover: #2f2029;
 
-  --theme-primary: #ff304f;
-  --theme-secondary: #ff7a18;
-  --theme-accent: #ffb11b;
+  --theme-primary: #ff3b30;
+  --theme-secondary: #ff9500;
+  --theme-accent: #ffe66d;
 
-  --theme-text: #ffffff;
-  --theme-text-secondary: #f1dfe1;
+  --theme-text: #fdf7f5;
+  --theme-text-secondary: #ecdcd9;
   --theme-text-muted: #b8a6a8;
-  --theme-text-nav: #bba7aa;
+  --theme-text-nav: #c2aca9;
 
   --theme-border: rgba(255, 90, 70, 0.15);
   --theme-border-soft: rgba(255, 90, 70, 0.08);
   --theme-border-subtle: rgba(255, 90, 70, 0.08);
 
-  --theme-success: #20d46a;
-  --theme-danger: #ff304f;
+  --theme-success: #2ec4b6;
+  --theme-danger: #ff3b30;
 
   --theme-gradient: linear-gradient(
     135deg,
-    #ff304f,
-    #ff7a18
+    #ff3b30,
+    #ff9500
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #ff304f,
-    #ffb11b
+    #ff3b30,
+    #ffe66d
   );
 
-  --theme-glow-primary: rgba(255, 48, 79, 0.25);
-  --theme-glow-secondary: rgba(255, 122, 24, 0.18);
+  --theme-glow-primary: rgba(255, 59, 48, 0.25);
+  --theme-glow-secondary: rgba(255, 149, 0, 0.18);
 }

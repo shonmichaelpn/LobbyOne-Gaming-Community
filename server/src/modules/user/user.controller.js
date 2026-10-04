@@ -210,7 +210,7 @@ export const updateTheme = async (req, res) => {
     const user = await User.findByIdAndUpdate(
       req.user._id,
       { theme },
-      { new: true }
+      { returnDocument: "after" }
     );
 
     res.status(200).json({

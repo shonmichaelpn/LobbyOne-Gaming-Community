@@ -36,7 +36,10 @@ export const getClanMessages = async (req, res, next) => {
     const { clanId } = req.params;
 
     const page = Math.max(parseInt(req.query.page) || 1, 1);
-    const limit = Math.min(parseInt(req.query.limit) || 50, 100);
+    const limit = Math.min(
+      Math.max(parseInt(req.query.limit) || 50, 1),
+      100
+    );
 
     const result = await getClanMessagesService({
       clanId,

@@ -65,6 +65,7 @@ export const AuthProvider = ({
 }, []);
 
   const login = (user: User) => {
+    console.log("✅ Login state set:", user);
     setUser(user);
   };
 

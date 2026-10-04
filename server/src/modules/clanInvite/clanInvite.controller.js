@@ -1,7 +1,6 @@
 import ClanInvite from "./clanInvite.model.js";
 import Clan from "../clan/clan.model.js";
 import ClanMember from "../clanMember/clanMember.model.js";
-import Friend from "../friend/friend.model.js";
 import User from "../user/user.model.js";
 
 // Send invite //
@@ -40,11 +39,7 @@ export const sendClanInvite = async (req, res) => {
     }
 
     // Permission check
-    if (
-      !["leader", "coLeader", "officer"].includes(
-        senderMembership.role
-      )
-    ) {
+    if (!["leader", "coLeader"].includes(senderMembership.role)) {
       return res.status(403).json({
         message: "You do not have permission to invite members",
       });
@@ -63,27 +58,6 @@ export const sendClanInvite = async (req, res) => {
     if (!receiver) {
       return res.status(404).json({
         message: "User not found",
-      });
-    }
-
-    // Sender and receiver must be friends
-    const friendship = await Friend.findOne({
-      $or: [
-        {
-          sender: req.user._id,
-          receiver: receiverId,
-        },
-        {
-          sender: receiverId,
-          receiver: req.user._id,
-        },
-      ],
-      status: "accepted",
-    });
-
-    if (!friendship) {
-      return res.status(400).json({
-        message: "You can only invite friends",
       });
     }
 
@@ -318,4 +292,3 @@ export const rejectClanInvite = async (req, res) => {
     });
   }
 };
-

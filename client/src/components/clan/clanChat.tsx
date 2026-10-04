@@ -77,15 +77,6 @@ function ClanChat() {
   const messagesContainerRef =
   useRef<HTMLDivElement | null>(null);
 
-const [currentPage, setCurrentPage] =
-  useState(1);
-
-const [hasNextPage, setHasNextPage] =
-  useState(false);
-
-const [isLoadingOlder, setIsLoadingOlder] =
-  useState(false);
-
 const previousMessageCount = useRef(messages.length);
 
 const hasInitiallyScrolled = useRef(false);
@@ -214,8 +205,6 @@ const hasInitiallyScrolled = useRef(false);
         }
 
         setMessages(data.messages);
-        setCurrentPage(1);
-        setHasNextPage(data.pagination.hasNextPage);
       } catch (error) {
         console.error(
           "❌ Failed to load clan messages:",
@@ -609,72 +598,6 @@ const hasInitiallyScrolled = useRef(false);
         "❌ Failed to update reaction:",
         error
       );
-    }
-  };
-
-  const loadOlderMessages = async () => {
-    if (isLoadingOlder || !hasNextPage) {
-      return;
-    }
-
-    const container = messagesContainerRef.current;
-
-    if (!container) {
-      return;
-    }
-
-    setIsLoadingOlder(true);
-
-    // Remember current scroll position
-    const previousScrollHeight =
-      container.scrollHeight;
-
-    const previousScrollTop =
-      container.scrollTop;
-
-    try {
-      const nextPage = currentPage + 1;
-
-      const response = await fetch(
-        `http://localhost:5000/api/clan-messages/${CLAN_ID}?page=${nextPage}&limit=50`,
-        {
-          credentials: "include",
-        }
-      );
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.message);
-      }
-
-      setMessages((currentMessages) => [
-        ...data.messages,
-        ...currentMessages,
-      ]);
-
-      setCurrentPage(nextPage);
-      setHasNextPage(
-        data.pagination.hasNextPage
-      );
-
-      // Restore user's position after React renders
-      requestAnimationFrame(() => {
-        const newScrollHeight =
-          container.scrollHeight;
-
-        container.scrollTop =
-          previousScrollTop +
-          (newScrollHeight -
-            previousScrollHeight);
-      });
-    } catch (error) {
-      console.error(
-        "❌ Failed to load older messages:",
-        error
-      );
-    } finally {
-      setIsLoadingOlder(false);
     }
   };
 

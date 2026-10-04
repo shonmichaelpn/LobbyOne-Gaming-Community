@@ -539,7 +539,7 @@ export const getClanMembers = async (req, res) => {
     })
       .populate(
         "user",
-        "username displayName profilePicture status"
+        "username displayName avatar status"
       )
       .sort({ createdAt: 1 });
 

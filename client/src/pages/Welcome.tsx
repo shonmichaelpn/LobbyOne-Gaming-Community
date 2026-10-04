@@ -60,7 +60,7 @@ function Welcome() {
               <span className="welcome-status-dot" />
 
               <span>
-                14,382 players online right now
+                14,382 players joined the fray
               </span>
             </div>
 

@@ -1,5 +1,6 @@
 import { Server } from "socket.io";
 import socketAuth from "./socket.auth.js";
+import User from "../modules/user/user.model.js";
 
 import { isClanMember } from "../utils/clanHelpers.js";
 
@@ -18,6 +19,14 @@ const initializeSocket = (server) => {
   io.use(socketAuth);
 
   io.on("connection", (socket) => {
+    const userId = socket.user._id.toString();
+    const userRoom = `user:${userId}`;
+
+    socket.join(userRoom);
+    socket.data.clanIds = new Set();
+
+    void User.findByIdAndUpdate(userId, { status: "online" });
+
     console.log(
       `Socket connected: ${socket.user.username}`
     );
@@ -45,6 +54,12 @@ const initializeSocket = (server) => {
         }
 
         socket.join(`clan:${clanId}`);
+        socket.data.clanIds.add(clanId.toString());
+
+        io.to(`clan:${clanId}`).emit("clan:member:presence", {
+          userId,
+          status: "online",
+        });
 
         console.log(
           `${socket.user.username} joined clan:${clanId}`
@@ -100,7 +115,20 @@ const initializeSocket = (server) => {
       }
     });
 
-    socket.on("disconnect", () => {
+    socket.on("disconnect", async () => {
+      const remainingConnections = io.sockets.adapter.rooms.get(userRoom)?.size ?? 0;
+
+      if (remainingConnections === 0) {
+        await User.findByIdAndUpdate(userId, { status: "offline" });
+
+        for (const clanId of socket.data.clanIds) {
+          io.to(`clan:${clanId}`).emit("clan:member:presence", {
+            userId,
+            status: "offline",
+          });
+        }
+      }
+
       console.log(
         `Socket disconnected: ${socket.user.username}`
       );
