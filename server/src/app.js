@@ -12,6 +12,8 @@ import channelRoutes from "./modules/channel/channel.routes.js";
 import clanRoutes from "./modules/clan/clan.routes.js";
 import clanInviteRoutes from "./modules/clanInvite/clanInvite.routes.js";
 import clanMessageRoutes from "./modules/clanMessage/clanMessage.routes.js";
+import channelMessageRoutes from "./modules/channelMessage/channelMessage.routes.js";
+import directMessageRoutes from "./modules/directMessage/directMessage.routes.js";
 
 const app = express();
 
@@ -54,6 +56,8 @@ app.use("/api/channels", channelRoutes);
 app.use("/api/clans", clanRoutes);
 app.use("/api/clan-invites", clanInviteRoutes);
 app.use("/api/clan-messages", clanMessageRoutes);
+app.use("/api/channel-messages", channelMessageRoutes);
+app.use("/api/direct-messages", directMessageRoutes);
 
 app.get("/", (req, res) => {
     res.send("Gaming Community API");

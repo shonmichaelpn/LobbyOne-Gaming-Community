@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { Fragment, useEffect, useState, useRef } from "react";
 import { Link } from "react-router-dom";
 
 import { useAuth } from "@/context/AuthContext";
@@ -9,6 +9,11 @@ import { useSocket } from "@/socket/SocketProvider";
 import {
   Home as HomeIcon,
   LogOut,
+  Palette,
+  ArrowDown,
+  Pencil,
+  Reply as ReplyIcon,
+  Trash2,
   PanelLeftClose,
   PanelLeftOpen,
   Search,
@@ -17,8 +22,6 @@ import {
   Shield,
   Users,
   MessageSquare,
-  Calendar,
-  Mail,
   Hash,
   Send,
   MoreVertical,
@@ -28,6 +31,9 @@ import {
   UserPlus,
   X,
 } from "lucide-react";
+// Home.css owns the shared tokens and the main sidebar styles, so the sidebar
+// here is guaranteed to match Home.
+import "./Home.css";
 import "./Clans.css";
 
 // ---------------------------------------------------------------------------
@@ -137,8 +143,6 @@ const LEFT_NAV_ITEMS: NavItem[] = [
   { id: "overview", label: "Overview", icon: HomeIcon },
   { id: "chat", label: "Chat", icon: MessageSquare, active: true },
   { id: "members", label: "Members", icon: Users },
-  { id: "events", label: "Events", icon: Calendar },
-  { id: "invites", label: "Invites", icon: Mail },
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
@@ -157,12 +161,75 @@ const THEMES: ThemeOption[] = [
   { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
 ];
 
+const MAIN_NAV_ITEMS = [
+  { to: "/home", label: "Home", icon: HomeIcon },
+  { to: "/servers", label: "Servers", icon: Server },
+  { to: "/clans", label: "Clans", icon: Shield },
+  { to: "/players", label: "Players", icon: Users },
+];
+
 const formatMessageTime = (date: string) => {
   return new Date(date).toLocaleTimeString([], {
     hour: "numeric",
     minute: "2-digit",
   });
 };
+
+const REACTION_EMOJIS = ["👍", "❤️", "😂"];
+const GROUP_WINDOW_MS = 5 * 60 * 1000;
+const SEND_TIMEOUT_MS = 15000;
+const NEAR_BOTTOM_PX = 150;
+const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g;
+
+const isTempMessage = (message: ClanMessage) => message._id.startsWith("temp-");
+
+const isSameDay = (a: Date, b: Date) =>
+  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+const formatDayLabel = (date: string) => {
+  const day = new Date(date);
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+
+  if (isSameDay(day, today)) return "Today";
+  if (isSameDay(day, yesterday)) return "Yesterday";
+
+  return day.toLocaleDateString([], {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+    year: day.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
+  });
+};
+
+// Turns plain http(s) links in a message into real links. Everything else stays
+// as plain text, so nothing a user types is ever treated as HTML.
+const renderMessageContent = (text: string) =>
+  text.split(URL_PATTERN).map((part, index) =>
+    index % 2 === 1 ? (
+      <a key={index} href={part} target="_blank" rel="noopener noreferrer nofollow">
+        {part}
+      </a>
+    ) : (
+      part
+    )
+  );
+
+// One entry per emoji, with how many people used it and who they are.
+const getReactionSummary = (message: ClanMessage) => {
+  const summary = new Map<string, { count: number; names: string[] }>();
+
+  (message.reactions ?? []).forEach(({ emoji, user: reactor }) => {
+    const entry = summary.get(emoji) ?? { count: 0, names: [] };
+    entry.count += 1;
+    entry.names.push(reactor.displayName || reactor.username);
+    summary.set(emoji, entry);
+  });
+
+  return Array.from(summary, ([emoji, value]) => ({ emoji, ...value }));
+};
+
 
 // ---------------------------------------------------------------------------
 // Components
@@ -178,6 +245,7 @@ interface MainSidebarProps {
   onLogout: () => void;
 }
 
+// Identical markup to Home's sidebar (uses the shared home-* classes).
 function MainSidebar({
   isCollapsed,
   onToggleCollapse,
@@ -188,14 +256,14 @@ function MainSidebar({
   onLogout,
 }: MainSidebarProps) {
   return (
-    <aside className="clans-main-sidebar">
-      <div className="clans-logo-row">
-        <Link to="/home" className="clans-logo">
-          <span className="clans-logo-mark" />
-          <span className="clans-logo-text">LOBBY<span>ONE</span></span>
+    <aside className="home-sidebar">
+      <div className="home-logo-row">
+        <Link to="/home" className="home-logo">
+          <span className="home-logo-mark" />
+          <span className="home-logo-text">LOBBY<span>ONE</span></span>
         </Link>
         <button
-          className="clans-sidebar-toggle"
+          className="home-sidebar-toggle"
           type="button"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={onToggleCollapse}
@@ -204,26 +272,16 @@ function MainSidebar({
         </button>
       </div>
 
-      <nav className="clans-main-navigation">
-        <Link to="/home" className="clans-nav-link">
-          <HomeIcon aria-hidden="true" />
-          <span className="clans-nav-label">Home</span>
-        </Link>
-        <Link to="/servers" className="clans-nav-link">
-          <Server aria-hidden="true" />
-          <span className="clans-nav-label">Servers</span>
-        </Link>
-        <Link to="/clans" className="clans-nav-link active">
-          <Shield aria-hidden="true" />
-          <span className="clans-nav-label">Clans</span>
-        </Link>
-        <Link to="/players" className="clans-nav-link">
-          <Users aria-hidden="true" />
-          <span className="clans-nav-label">Players</span>
-        </Link>
+      <nav className="home-navigation">
+        {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+          <Link key={to} to={to} className={`home-nav-link${to === "/clans" ? " active" : ""}`}>
+            <Icon aria-hidden="true" />
+            <span className="home-nav-label">{label}</span>
+          </Link>
+        ))}
       </nav>
 
-      <div className="clans-sidebar-bottom">
+      <div className="home-sidebar-bottom">
         <ThemeControl
           currentTheme={currentTheme}
           isOpen={isThemeMenuOpen}
@@ -231,13 +289,13 @@ function MainSidebar({
           onSelect={onSelectTheme}
         />
 
-        <Link to="/settings" className="clans-nav-link">
+        <Link to="/settings" className="home-nav-link">
           <Settings aria-hidden="true" />
-          <span className="clans-nav-label">Settings</span>
+          <span className="home-nav-label">Settings</span>
         </Link>
-        <button className="clans-logout" type="button" onClick={onLogout}>
+        <button className="home-logout" type="button" onClick={onLogout}>
           <LogOut aria-hidden="true" />
-          <span className="clans-nav-label">Logout</span>
+          <span className="home-nav-label">Logout</span>
         </button>
       </div>
     </aside>
@@ -253,37 +311,50 @@ interface ThemeControlProps {
 
 function ThemeControl({ currentTheme, isOpen, onToggle, onSelect }: ThemeControlProps) {
   return (
-    <div className="clans-theme-control">
+    <div className="home-theme-control">
       <button
-        className="clans-nav-link clans-theme-trigger"
+        className="home-nav-link home-theme-trigger"
         type="button"
         aria-expanded={isOpen}
-        aria-controls="clans-theme-menu"
+        aria-controls="home-theme-menu"
         onClick={onToggle}
       >
-        <span className="clans-theme-icon" aria-hidden="true">🎨</span>
-        <span className="clans-nav-label">Appearance</span>
-        <span className="clans-theme-current">{currentTheme.label}</span>
+        <Palette aria-hidden="true" />
+        <span className="home-nav-label">Appearance</span>
+        <span className="home-theme-current">{currentTheme.label}</span>
       </button>
-      <div className={`clans-theme-popover${isOpen ? " open" : ""}`} id="clans-theme-menu" role="menu" aria-label="Choose theme">
-        <span className="clans-theme-menu-title">Choose theme</span>
+      <div className={`home-theme-popover${isOpen ? " open" : ""}`} id="home-theme-menu" role="menu" aria-label="Choose theme">
+        <span className="home-theme-menu-title">Choose theme</span>
         {THEMES.map(({ value, label, color }) => (
           <button
             key={value}
             type="button"
             role="menuitemradio"
-            className={`clans-theme-option${currentTheme.value === value ? " active" : ""}`}
+            className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
             style={{ "--theme-option-color": color } as React.CSSProperties}
             aria-checked={currentTheme.value === value}
             onClick={() => onSelect(value)}
           >
-            <span className="clans-theme-swatch" />
+            <span className="home-theme-swatch" />
             <span>{label}</span>
-            {currentTheme.value === value && <span className="clans-theme-check" aria-hidden="true">✓</span>}
+            {currentTheme.value === value && <span className="home-theme-check" aria-hidden="true">✓</span>}
           </button>
         ))}
       </div>
     </div>
+  );
+}
+
+function MobileNav() {
+  return (
+    <nav className="home-mobile-nav" aria-label="Mobile navigation">
+      {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        <Link key={to} to={to} className={to === "/clans" ? "active" : undefined}>
+          <Icon aria-hidden="true" />
+          <span>{label}</span>
+        </Link>
+      ))}
+    </nav>
   );
 }
 
@@ -295,35 +366,55 @@ interface ClansLeftSidebarProps {
 function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarProps) {
   const [activeChannel, setActiveChannel] = useState("general");
   const { clan } = useClan();
+  const { user: currentUser } = useAuth();
   const [clanStats, setClanStats] = useState<{ clanId: string; memberCount: number } | null>(null);
+  const [isLeader, setIsLeader] = useState(false);
 
   useEffect(() => {
-    if (!clan) return;
+    if (!clan) {
+      setIsLeader(false);
+      return;
+    }
 
     const controller = new AbortController();
+
     const loadClanInfo = async () => {
       try {
-        const response = await fetch(`/api/clans/${clan._id}`, {
-          credentials: "include",
-          signal: controller.signal,
-        });
-        const data = await response.json();
+        const [clanResponse, membersResponse] = await Promise.all([
+          fetch(`/api/clans/${clan._id}`, {
+            credentials: "include",
+            signal: controller.signal,
+          }),
+          fetch(`/api/clans/${clan._id}/members`, {
+            credentials: "include",
+            signal: controller.signal,
+          }),
+        ]);
 
-        if (!response.ok) {
-          throw new Error(data.message ?? "Failed to load clan details");
+        const clanData = await clanResponse.json().catch(() => null);
+        if (!clanResponse.ok) {
+          throw new Error(clanData?.message ?? "Failed to load clan details");
         }
 
-        setClanStats({ clanId: clan._id, memberCount: data.memberCount });
+        const membersData = await membersResponse.json().catch(() => null);
+        if (!membersResponse.ok) {
+          throw new Error(membersData?.message ?? "Failed to load clan members");
+        }
+
+        setClanStats({ clanId: clan._id, memberCount: clanData.memberCount });
+        const currentMember = membersData.members?.find((member: ClanMember) => member.user._id === currentUser?.id);
+        setIsLeader(currentMember?.role === "leader");
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to load clan details:", error);
         }
+        setIsLeader(false);
       }
     };
 
     void loadClanInfo();
     return () => controller.abort();
-  }, [clan]);
+  }, [clan, currentUser?.id]);
 
   return (
     <aside className="clans-left-sidebar">
@@ -342,7 +433,7 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
       </div>
 
       <nav className="clans-left-navigation">
-        {LEFT_NAV_ITEMS.map((item) => (
+        {LEFT_NAV_ITEMS.filter((item) => item.id !== "settings" || isLeader).map((item) => (
           <button
             key={item.id}
             type="button"
@@ -401,57 +492,102 @@ function ChatArea() {
 
   const [messageInput, setMessageInput] = useState("");
   const [messages, setMessages] = useState<ClanMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
+  const [sendError, setSendError] = useState<string | null>(null);
+  const [failedIds, setFailedIds] = useState<Set<string>>(new Set());
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editingContent, setEditingContent] = useState("");
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
   const [replyingToMessage, setReplyingToMessage] = useState<ClanMessage | null>(null);
+  const [highlightedId, setHighlightedId] = useState<string | null>(null);
+  const [isAtBottom, setIsAtBottom] = useState(true);
+  const [unseenCount, setUnseenCount] = useState(0);
 
+  const sendLockRef = useRef(false);
+  const inputRef = useRef<HTMLTextAreaElement | null>(null);
+  const messagesRef = useRef<ClanMessage[]>(messages);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
-  const previousMessageCount = useRef(messages.length);
+  const previousMessageCount = useRef(0);
   const hasInitiallyScrolled = useRef(false);
+  const isAtBottomRef = useRef(true);
 
   useEffect(() => {
-    if (messages.length > previousMessageCount.current) {
-      const addedMessages = messages.length - previousMessageCount.current;
-      if (addedMessages === 1) {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
-    }
-    previousMessageCount.current = messages.length;
+    messagesRef.current = messages;
   }, [messages]);
 
+  // ---- Scrolling ----------------------------------------------------------
+
+  const scrollToBottom = (behavior: ScrollBehavior = "smooth") => {
+    messagesEndRef.current?.scrollIntoView({ behavior });
+    setUnseenCount(0);
+  };
+
+  const handleScroll = () => {
+    const container = messagesContainerRef.current;
+    if (!container) return;
+
+    const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_BOTTOM_PX;
+    isAtBottomRef.current = nearBottom;
+    setIsAtBottom(nearBottom);
+    if (nearBottom) setUnseenCount(0);
+  };
+
   useEffect(() => {
-    if (messages.length > 0 && !hasInitiallyScrolled.current) {
-      messagesEndRef.current?.scrollIntoView({ behavior: "auto" });
-      hasInitiallyScrolled.current = true;
+    if (messages.length === 0) {
+      previousMessageCount.current = 0;
       return;
     }
 
-    if (messages.length > 0) {
-      const container = messagesContainerRef.current;
-      if (!container) return;
-
-      const distanceFromBottom = container.scrollHeight - container.scrollTop - container.clientHeight;
-      if (distanceFromBottom < 150) {
-        messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-      }
+    if (!hasInitiallyScrolled.current) {
+      scrollToBottom("auto");
+      hasInitiallyScrolled.current = true;
+      previousMessageCount.current = messages.length;
+      return;
     }
-  }, [messages]);
 
-  const getReactionCount = (message: ClanMessage, emoji: string) => {
-    return message.reactions?.filter((reaction) => reaction.emoji === emoji).length ?? 0;
-  };
+    const added = messages.length - previousMessageCount.current;
+    previousMessageCount.current = messages.length;
+    if (added <= 0) return;
 
-  const hasUserReacted = (message: ClanMessage, emoji: string) => {
-    if (!user) return false;
-    return message.reactions?.some((reaction) => reaction.user._id === user.id && reaction.emoji === emoji) ?? false;
-  };
+    const lastMessage = messages[messages.length - 1];
+    const sentByMe = lastMessage.sender._id === user?.id;
+
+    if (sentByMe || isAtBottomRef.current) {
+      scrollToBottom("smooth");
+    } else {
+      setUnseenCount((count) => count + added);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, user?.id]);
+
+  // Grow the composer with the text (up to a limit) instead of scrolling sideways.
+  useEffect(() => {
+    const input = inputRef.current;
+    if (!input) return;
+    input.style.height = "auto";
+    input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
+  }, [messageInput]);
+
+  // A delete needs a second click; if nobody confirms, it quietly goes away.
+  useEffect(() => {
+    if (!pendingDeleteId) return;
+    const timer = window.setTimeout(() => setPendingDeleteId(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [pendingDeleteId]);
+
+  // ---- Loading + live updates --------------------------------------------
 
   useEffect(() => {
     if (!user || !clan) return;
 
     const controller = new AbortController();
     const loadMessages = async () => {
+      setIsLoading(true);
+      setLoadError(null);
+
       try {
         const response = await fetch(`/api/clan-messages/${clan._id}?page=1&limit=50`, {
           credentials: "include",
@@ -459,69 +595,119 @@ function ChatArea() {
         });
         const data = await response.json();
         if (!response.ok) throw new Error(data.message);
+
+        hasInitiallyScrolled.current = false;
+        previousMessageCount.current = 0;
         setMessages(data.messages);
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to load clan messages:", error);
+          setLoadError("Couldn't load messages.");
         }
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     void loadMessages();
     return () => controller.abort();
-  }, [user, clan]);
+  }, [user, clan, reloadKey]);
 
   useEffect(() => {
     const handleClanMessage = (newMessage: ClanMessage) => {
-      console.log("📨 New clan message:", newMessage);
       setMessages((currentMessages) => {
+        const matchingTempIndex = currentMessages.findIndex((message) => {
+          const tempMessage = message as ClanMessage & { clientTempId?: string };
+          if (!tempMessage.clientTempId) return false;
+          return (
+            tempMessage.sender._id === newMessage.sender._id &&
+            tempMessage.content === newMessage.content &&
+            Math.abs(new Date(tempMessage.createdAt).getTime() - new Date(newMessage.createdAt).getTime()) < 15000
+          );
+        });
+
+        if (matchingTempIndex >= 0) {
+          const nextMessages = [...currentMessages];
+          nextMessages[matchingTempIndex] = newMessage;
+          return nextMessages;
+        }
+
         const alreadyExists = currentMessages.some((message) => message._id === newMessage._id);
         if (alreadyExists) return currentMessages;
         return [...currentMessages, newMessage];
       });
     };
 
-    const handleClanMessageUpdated = (updatedMessage: ClanMessage) => {
-      console.log("✏️ Clan message updated:", updatedMessage);
-      setMessages((currentMessages) =>
-        currentMessages.map((message) => (message._id === updatedMessage._id ? updatedMessage : message))
-      );
-    };
-
-    const handleClanMessageDeleted = (deletedMessage: ClanMessage) => {
-      console.log("🗑️ Clan message deleted:", deletedMessage);
-      setMessages((currentMessages) =>
-        currentMessages.map((message) => (message._id === deletedMessage._id ? deletedMessage : message))
-      );
-    };
-
-    const handleClanMessageReaction = (updatedMessage: ClanMessage) => {
-      console.log("❤️ Clan message reaction updated:", updatedMessage);
+    const replaceMessage = (updatedMessage: ClanMessage) => {
       setMessages((currentMessages) =>
         currentMessages.map((message) => (message._id === updatedMessage._id ? updatedMessage : message))
       );
     };
 
     socket.on("clan:message", handleClanMessage);
-    socket.on("clan:message:updated", handleClanMessageUpdated);
-    socket.on("clan:message:deleted", handleClanMessageDeleted);
-    socket.on("clan:message:reaction", handleClanMessageReaction);
+    socket.on("clan:message:updated", replaceMessage);
+    socket.on("clan:message:deleted", replaceMessage);
+    socket.on("clan:message:reaction", replaceMessage);
 
     return () => {
       socket.off("clan:message", handleClanMessage);
-      socket.off("clan:message:updated", handleClanMessageUpdated);
-      socket.off("clan:message:deleted", handleClanMessageDeleted);
-      socket.off("clan:message:reaction", handleClanMessageReaction);
+      socket.off("clan:message:updated", replaceMessage);
+      socket.off("clan:message:deleted", replaceMessage);
+      socket.off("clan:message:reaction", replaceMessage);
     };
   }, [socket]);
 
+  // ---- Sending ------------------------------------------------------------
+
+  // If the server never confirms a message, mark it as failed so it can be retried.
+  const watchForDelivery = (tempId: string) => {
+    window.setTimeout(() => {
+      if (messagesRef.current.some((message) => message._id === tempId)) {
+        setFailedIds((current) => new Set(current).add(tempId));
+      }
+    }, SEND_TIMEOUT_MS);
+  };
+
+  const offlineMessage = "You're offline, so that message wasn't sent. Check your connection and try again.";
+
   const handleSendMessage = () => {
     const trimmedMessage = messageInput.trim();
-    if (!trimmedMessage || !clan) return;
+    if (!trimmedMessage || !clan || !user || sendLockRef.current) return;
+
+    // Keep the text in the box if we can't send, instead of losing it.
     if (!socket.connected) {
-      console.error("❌ Socket is not connected");
+      setSendError(offlineMessage);
       return;
     }
+
+    sendLockRef.current = true;
+    window.setTimeout(() => {
+      sendLockRef.current = false;
+    }, 500);
+
+    const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+    const optimisticMessage = {
+      _id: tempId,
+      clientTempId: tempId,
+      clan: clan._id,
+      content: trimmedMessage,
+      sender: {
+        _id: user.id,
+        username: user.username,
+        displayName: user.displayName,
+        avatar: undefined,
+      },
+      createdAt: new Date().toISOString(),
+      isEdited: false,
+      isDeleted: false,
+      reactions: [],
+      replyTo: replyingToMessage ?? null,
+    } as ClanMessage & { clientTempId: string };
+
+    setMessages((currentMessages) => [...currentMessages, optimisticMessage]);
+    setMessageInput("");
+    setReplyingToMessage(null);
+    setSendError(null);
 
     socket.emit("clan:message", {
       clanId: clan._id,
@@ -529,20 +715,67 @@ function ChatArea() {
       replyTo: replyingToMessage?._id ?? null,
     });
 
-    setMessageInput("");
-    setReplyingToMessage(null);
+    watchForDelivery(tempId);
   };
+
+  const handleRetryMessage = (message: ClanMessage) => {
+    if (!clan) return;
+    if (!socket.connected) {
+      setSendError(offlineMessage);
+      return;
+    }
+
+    setSendError(null);
+    setFailedIds((current) => {
+      const next = new Set(current);
+      next.delete(message._id);
+      return next;
+    });
+    // Refresh the timestamp so the server's copy can still be matched to this one.
+    setMessages((currentMessages) =>
+      currentMessages.map((item) =>
+        item._id === message._id ? { ...item, createdAt: new Date().toISOString() } : item
+      )
+    );
+
+    socket.emit("clan:message", {
+      clanId: clan._id,
+      content: message.content,
+      replyTo: message.replyTo?._id ?? null,
+    });
+
+    watchForDelivery(message._id);
+  };
+
+  const handleDiscardMessage = (messageId: string) => {
+    setMessages((currentMessages) => currentMessages.filter((message) => message._id !== messageId));
+    setFailedIds((current) => {
+      const next = new Set(current);
+      next.delete(messageId);
+      return next;
+    });
+  };
+
+  // ---- Reply / edit / delete / react -------------------------------------
 
   const handleReplyMessage = (msg: ClanMessage) => {
     if (msg.isDeleted) return;
     setReplyingToMessage(msg);
-    setTimeout(() => {
-      document.getElementById("clan-message-input")?.focus();
-    }, 0);
+    window.setTimeout(() => inputRef.current?.focus(), 0);
   };
 
-  const handleCancelReply = () => {
-    setReplyingToMessage(null);
+  const handleJumpToMessage = (messageId: string) => {
+    const element = document.getElementById(`clan-msg-${messageId}`);
+    if (!element) return;
+
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    setHighlightedId(messageId);
+    window.setTimeout(() => setHighlightedId(null), 1600);
+  };
+
+  const cancelEditing = () => {
+    setEditingMessageId(null);
+    setEditingContent("");
   };
 
   const handleEditMessage = async (messageId: string) => {
@@ -558,15 +791,15 @@ function ChatArea() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
-      console.log("✏️ Message edited:", data.clanMessage);
-      setEditingMessageId(null);
-      setEditingContent("");
+      cancelEditing();
     } catch (error) {
       console.error("❌ Failed to edit message:", error);
     }
   };
 
   const handleDeleteMessage = async (messageId: string) => {
+    setPendingDeleteId(null);
+
     try {
       const response = await fetch(`/api/clan-messages/${messageId}`, {
         method: "DELETE",
@@ -574,13 +807,48 @@ function ChatArea() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
-      console.log("🗑️ Message deleted:", data.clanMessage);
     } catch (error) {
       console.error("❌ Failed to delete message:", error);
     }
   };
 
+  const hasUserReacted = (message: ClanMessage, emoji: string) => {
+    if (!user) return false;
+    return message.reactions?.some((reaction) => reaction.user._id === user.id && reaction.emoji === emoji) ?? false;
+  };
+
   const handleReaction = async (messageId: string, emoji: string) => {
+    if (!user) return;
+
+    const previousMessages = messages;
+    const originalMessage = previousMessages.find((message) => message._id === messageId);
+    const hasReacted = originalMessage?.reactions?.some(
+      (reaction) => reaction.user._id === user.id && reaction.emoji === emoji
+    );
+
+    setMessages((currentMessages) =>
+      currentMessages.map((message) => {
+        if (message._id !== messageId) return message;
+
+        const existingReactions = message.reactions ?? [];
+        const nextReactions = hasReacted
+          ? existingReactions.filter((reaction) => !(reaction.user._id === user.id && reaction.emoji === emoji))
+          : [
+              ...existingReactions,
+              {
+                user: {
+                  _id: user.id,
+                  username: user.username,
+                  displayName: user.displayName,
+                },
+                emoji,
+              },
+            ];
+
+        return { ...message, reactions: nextReactions };
+      })
+    );
+
     try {
       const response = await fetch(`/api/clan-messages/${messageId}/reaction`, {
         method: "POST",
@@ -590,11 +858,20 @@ function ChatArea() {
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.message);
-      console.log("❤️ Reaction updated:", data.clanMessage);
+
+      setMessages((currentMessages) =>
+        currentMessages.map((message) => (message._id === messageId ? data.clanMessage : message))
+      );
     } catch (error) {
+      setMessages(previousMessages);
       console.error("❌ Failed to update reaction:", error);
     }
   };
+
+  // ---- Render -------------------------------------------------------------
+
+  const showSkeleton = isLoading && !!clan && messages.length === 0;
+  const showEmptyState = !showSkeleton && !loadError && messages.length === 0;
 
   return (
     <main className="clans-chat-area">
@@ -616,129 +893,288 @@ function ChatArea() {
         </div>
       </header>
 
-      <div className="clans-messages-container" ref={messagesContainerRef}>
-        <div className="clans-messages">
-          {messages.map((msg, index) => {
-            const previousMessage = messages[index - 1];
-            const showSender = !previousMessage || previousMessage.sender._id !== msg.sender._id;
-            const isOwner = user?.id === msg.sender._id;
-
-            return (
-              <div key={msg._id} className={`clans-message${isOwner ? " own" : ""}`}>
-                {showSender && (
-                  <div className="clans-message-avatar">
-                    {msg.sender.avatar || msg.sender.displayName.charAt(0).toUpperCase()}
+      <div className="clans-messages-wrap">
+        <div
+          className="clans-messages-container"
+          ref={messagesContainerRef}
+          onScroll={handleScroll}
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-label="Clan chat messages"
+        >
+          <div className="clans-messages">
+            {showSkeleton && (
+              <div className="clans-skeleton-list" aria-hidden="true">
+                {[62, 38, 74, 48, 56].map((width, index) => (
+                  <div key={index} className={`clans-skeleton-row${index % 2 ? " own" : ""}`}>
+                    <span className="clans-skeleton-avatar" />
+                    <span className="clans-skeleton-bubble" style={{ width: `${width}%` }} />
                   </div>
-                )}
-                <div className="clans-message-content">
-                  {showSender && (
-                    <div className="clans-message-header">
-                      <span className="clans-message-user">{msg.sender.displayName}</span>
-                      <span className="clans-message-time">{formatMessageTime(msg.createdAt)}</span>
+                ))}
+              </div>
+            )}
+
+            {loadError && (
+              <div className="clans-chat-state" role="alert">
+                <p>{loadError}</p>
+                <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
+                  Try again
+                </button>
+              </div>
+            )}
+
+            {showEmptyState && (
+              <div className="clans-chat-state">
+                <Hash aria-hidden="true" />
+                <h3>Welcome to #general</h3>
+                <p>No messages yet. Say hi to your clan.</p>
+              </div>
+            )}
+
+            {messages.map((msg, index) => {
+              const previousMessage = messages[index - 1];
+              const createdAt = new Date(msg.createdAt);
+              const startsDay = !previousMessage || !isSameDay(new Date(previousMessage.createdAt), createdAt);
+              const startsGroup =
+                startsDay ||
+                previousMessage.sender._id !== msg.sender._id ||
+                createdAt.getTime() - new Date(previousMessage.createdAt).getTime() > GROUP_WINDOW_MS;
+
+              const isOwner = user?.id === msg.sender._id;
+              const isPending = isTempMessage(msg);
+              const isFailed = failedIds.has(msg._id);
+              const isEditing = editingMessageId === msg._id;
+              const isConfirmingDelete = pendingDeleteId === msg._id;
+              const reactionSummary = getReactionSummary(msg);
+              const canJumpToReply = !!msg.replyTo && messages.some((item) => item._id === msg.replyTo?._id);
+
+              const rowClass = [
+                "clans-message",
+                isOwner ? "own" : "",
+                startsGroup ? "starts-group" : "",
+                isPending && !isFailed ? "pending" : "",
+                isFailed ? "failed" : "",
+                highlightedId === msg._id ? "highlighted" : "",
+              ]
+                .filter(Boolean)
+                .join(" ");
+
+              return (
+                <Fragment key={msg._id}>
+                  {startsDay && (
+                    <div className="clans-day-divider" role="separator">
+                      <span>{formatDayLabel(msg.createdAt)}</span>
                     </div>
                   )}
 
-                  {editingMessageId === msg._id ? (
-                    <div className="clans-edit-container">
-                      <input
-                        type="text"
-                        value={editingContent}
-                        onChange={(e) => setEditingContent(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") handleEditMessage(msg._id);
-                          if (e.key === "Escape") {
-                            setEditingMessageId(null);
-                            setEditingContent("");
-                          }
-                        }}
-                        className="clans-edit-input"
-                      />
-                      <button onClick={() => handleEditMessage(msg._id)} className="clans-edit-button">
-                        Save
-                      </button>
-                      <button
-                        onClick={() => {
-                          setEditingMessageId(null);
-                          setEditingContent("");
-                        }}
-                        className="clans-edit-button"
-                      >
-                        Cancel
-                      </button>
-                    </div>
-                  ) : (
-                    <>
-                      {msg.replyTo && (
-                        <div className="clans-reply-preview">
-                          <small>
-                            Replying to <strong>{msg.replyTo.sender.displayName}</strong>
-                          </small>
-                          <p>{msg.replyTo.isDeleted ? "This message was deleted." : msg.replyTo.content}</p>
+                  <div id={`clan-msg-${msg._id}`} className={rowClass}>
+                    {!isOwner &&
+                      (startsGroup ? (
+                        <div className="clans-message-avatar" aria-hidden="true">
+                          {msg.sender.avatar ? (
+                            <img src={msg.sender.avatar} alt="" />
+                          ) : (
+                            (msg.sender.displayName || msg.sender.username).charAt(0).toUpperCase()
+                          )}
+                        </div>
+                      ) : (
+                        <div className="clans-message-avatar-spacer" aria-hidden="true" />
+                      ))}
+
+                    <div className="clans-message-content">
+                      {startsGroup && (
+                        <div className="clans-message-header">
+                          {!isOwner && <span className="clans-message-user">{msg.sender.displayName}</span>}
+                          <time className="clans-message-time" dateTime={msg.createdAt}>
+                            {formatMessageTime(msg.createdAt)}
+                          </time>
                         </div>
                       )}
 
-                      {msg.isDeleted ? (
-                        <p className="clans-deleted-message">This message was deleted.</p>
-                      ) : (
-                        <>
-                          <p className="clans-message-text">{msg.content}</p>
-                          {msg.isEdited && <small className="clans-edited-indicator">(edited)</small>}
-
-                          <div className="clans-message-reactions">
-                            <button
-                              onClick={() => handleReaction(msg._id, "👍")}
-                              className="clans-reaction-button"
-                            >
-                              👍 {getReactionCount(msg, "👍")}
-                              {hasUserReacted(msg, "👍") && " ✓"}
-                            </button>
-                            <button
-                              onClick={() => handleReaction(msg._id, "❤️")}
-                              className="clans-reaction-button"
-                            >
-                              ❤️ {getReactionCount(msg, "❤️")}
-                              {hasUserReacted(msg, "❤️") && " ✓"}
-                            </button>
-                            <button
-                              onClick={() => handleReaction(msg._id, "😂")}
-                              className="clans-reaction-button"
-                            >
-                              😂 {getReactionCount(msg, "😂")}
-                              {hasUserReacted(msg, "😂") && " ✓"}
-                            </button>
+                      <div className="clans-message-bubble" tabIndex={0}>
+                        {isEditing ? (
+                          <div className="clans-edit-container">
+                            <input
+                              type="text"
+                              value={editingContent}
+                              autoFocus
+                              onChange={(e) => setEditingContent(e.target.value)}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") void handleEditMessage(msg._id);
+                                if (e.key === "Escape") cancelEditing();
+                              }}
+                              className="clans-edit-input"
+                              aria-label="Edit message"
+                            />
+                            <div className="clans-edit-actions">
+                              <span className="clans-edit-hint">Esc to cancel · Enter to save</span>
+                              <button type="button" onClick={cancelEditing} className="clans-edit-button">
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleEditMessage(msg._id)}
+                                className="clans-edit-button primary"
+                              >
+                                Save
+                              </button>
+                            </div>
                           </div>
-
-                          <div className="clans-message-actions">
-                            <button onClick={() => handleReplyMessage(msg)} className="clans-action-button">
-                              Reply
-                            </button>
-                            {isOwner && (
-                              <>
+                        ) : (
+                          <>
+                            {msg.replyTo &&
+                              (canJumpToReply ? (
                                 <button
-                                  onClick={() => {
-                                    setEditingMessageId(msg._id);
-                                    setEditingContent(msg.content);
-                                  }}
-                                  className="clans-action-button"
+                                  type="button"
+                                  className="clans-reply-preview jumpable"
+                                  onClick={() => handleJumpToMessage(msg.replyTo!._id)}
+                                  aria-label={`Jump to the message from ${msg.replyTo.sender.displayName}`}
                                 >
-                                  Edit
+                                  <small>
+                                    Replying to <strong>{msg.replyTo.sender.displayName}</strong>
+                                  </small>
+                                  <p>{msg.replyTo.isDeleted ? "This message was deleted." : msg.replyTo.content}</p>
                                 </button>
-                                <button onClick={() => handleDeleteMessage(msg._id)} className="clans-action-button">
-                                  Delete
-                                </button>
-                              </>
+                              ) : (
+                                <div className="clans-reply-preview">
+                                  <small>
+                                    Replying to <strong>{msg.replyTo.sender.displayName}</strong>
+                                  </small>
+                                  <p>{msg.replyTo.isDeleted ? "This message was deleted." : msg.replyTo.content}</p>
+                                </div>
+                              ))}
+
+                            {msg.isDeleted ? (
+                              <p className="clans-deleted-message">This message was deleted.</p>
+                            ) : (
+                              <p className="clans-message-text">
+                                {renderMessageContent(msg.content)}
+                                {msg.isEdited && <small className="clans-edited-indicator">(edited)</small>}
+                              </p>
                             )}
-                          </div>
-                        </>
+
+                            {!msg.isDeleted && !isPending && (
+                              <div className={`clans-message-toolbar${isConfirmingDelete ? " confirming" : ""}`}>
+                                {isConfirmingDelete ? (
+                                  <>
+                                    <button
+                                      type="button"
+                                      className="clans-toolbar-confirm"
+                                      onClick={() => void handleDeleteMessage(msg._id)}
+                                    >
+                                      Delete message?
+                                    </button>
+                                    <button
+                                      type="button"
+                                      aria-label="Keep message"
+                                      title="Keep message"
+                                      onClick={() => setPendingDeleteId(null)}
+                                    >
+                                      <X aria-hidden="true" />
+                                    </button>
+                                  </>
+                                ) : (
+                                  <>
+                                    {REACTION_EMOJIS.map((emoji) => (
+                                      <button
+                                        key={emoji}
+                                        type="button"
+                                        className={`clans-toolbar-emoji${hasUserReacted(msg, emoji) ? " active" : ""}`}
+                                        aria-label={`React with ${emoji}`}
+                                        aria-pressed={hasUserReacted(msg, emoji)}
+                                        onClick={() => void handleReaction(msg._id, emoji)}
+                                      >
+                                        {emoji}
+                                      </button>
+                                    ))}
+                                    <span className="clans-toolbar-divider" aria-hidden="true" />
+                                    <button
+                                      type="button"
+                                      aria-label="Reply"
+                                      title="Reply"
+                                      onClick={() => handleReplyMessage(msg)}
+                                    >
+                                      <ReplyIcon aria-hidden="true" />
+                                    </button>
+                                    {isOwner && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          aria-label="Edit message"
+                                          title="Edit"
+                                          onClick={() => {
+                                            setEditingMessageId(msg._id);
+                                            setEditingContent(msg.content);
+                                          }}
+                                        >
+                                          <Pencil aria-hidden="true" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="danger"
+                                          aria-label="Delete message"
+                                          title="Delete"
+                                          onClick={() => setPendingDeleteId(msg._id)}
+                                        >
+                                          <Trash2 aria-hidden="true" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+
+                      {!isEditing && !msg.isDeleted && reactionSummary.length > 0 && (
+                        <div className="clans-message-reactions">
+                          {reactionSummary.map(({ emoji, count, names }) => (
+                            <button
+                              key={emoji}
+                              type="button"
+                              className={`clans-reaction-button${hasUserReacted(msg, emoji) ? " active" : ""}`}
+                              title={names.join(", ")}
+                              aria-pressed={hasUserReacted(msg, emoji)}
+                              aria-label={`${emoji} ${count}`}
+                              onClick={() => void handleReaction(msg._id, emoji)}
+                              disabled={isPending}
+                            >
+                              <span aria-hidden="true">{emoji}</span>
+                              <span>{count}</span>
+                            </button>
+                          ))}
+                        </div>
                       )}
-                    </>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-          <div ref={messagesEndRef} />
+
+                      {isFailed && (
+                        <div className="clans-send-failed" role="alert">
+                          <span>Not sent.</span>
+                          <button type="button" onClick={() => handleRetryMessage(msg)}>
+                            Retry
+                          </button>
+                          <button type="button" onClick={() => handleDiscardMessage(msg._id)}>
+                            Remove
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </Fragment>
+              );
+            })}
+            <div ref={messagesEndRef} />
+          </div>
         </div>
+
+        {!isAtBottom && (
+          <button type="button" className="clans-jump-latest" onClick={() => scrollToBottom("smooth")}>
+            <ArrowDown aria-hidden="true" />
+            {unseenCount > 0 ? `${unseenCount} new ${unseenCount === 1 ? "message" : "messages"}` : "Jump to latest"}
+          </button>
+        )}
       </div>
 
       {replyingToMessage && (
@@ -747,29 +1183,52 @@ function ChatArea() {
             <strong>Replying to {replyingToMessage.sender.displayName}</strong>
             <p>{replyingToMessage.content}</p>
           </div>
-          <button onClick={handleCancelReply} className="clans-cancel-reply">
-            Cancel
+          <button type="button" onClick={() => setReplyingToMessage(null)} className="clans-cancel-reply" aria-label="Cancel reply">
+            <X aria-hidden="true" />
           </button>
         </div>
       )}
 
       <div className="clans-message-input-container">
+        {sendError && (
+          <p className="clans-send-error" role="alert">
+            {sendError}
+          </p>
+        )}
         <div className="clans-input-wrapper">
-          <input
+          <textarea
             id="clan-message-input"
-            type="text"
+            ref={inputRef}
+            rows={1}
             className="clans-message-input"
             placeholder={replyingToMessage ? "Type your reply..." : "Message #general"}
             value={messageInput}
-            onChange={(e) => setMessageInput(e.target.value)}
+            aria-label="Message #general"
+            onChange={(e) => {
+              setMessageInput(e.target.value);
+              if (sendError) setSendError(null);
+            }}
             onKeyDown={(e) => {
-              if (e.key === "Enter") handleSendMessage();
+              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                handleSendMessage();
+              }
+              if (e.key === "Escape" && replyingToMessage) setReplyingToMessage(null);
             }}
           />
-          <button type="button" className="clans-send-button" onClick={handleSendMessage} aria-label="Send message">
+          <button
+            type="button"
+            className="clans-send-button"
+            onClick={handleSendMessage}
+            disabled={!messageInput.trim()}
+            aria-label="Send message"
+          >
             <Send aria-hidden="true" />
           </button>
         </div>
+        {messageInput.length > 0 && (
+          <p className="clans-composer-hint">Enter to send · Shift+Enter for a new line</p>
+        )}
       </div>
     </main>
   );
@@ -1161,7 +1620,7 @@ function Clans() {
   };
 
   return (
-    <div className={`clans-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+    <div className={`home-page clans-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
       <MainSidebar
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
@@ -1184,6 +1643,8 @@ function Clans() {
       ) : (
         <MembersArea />
       )}
+
+      <MobileNav />
     </div>
   );
 }
