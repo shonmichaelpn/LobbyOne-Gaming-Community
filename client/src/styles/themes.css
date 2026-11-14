@@ -184,6 +184,6 @@
     #ffe66d
   );
 
-  --theme-glow-primary: rgba(255, 59, 48, 0.25);
-  --theme-glow-secondary: rgba(255, 149, 0, 0.18);
+  --theme-glow-primary: rgba(103, 57, 55, 0.115);
+  --theme-glow-secondary: rgba(90, 54, 4, 0.18);
 }

@@ -1,4 +1,5 @@
 .servers-main-panel {
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -322,6 +323,11 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
+}
+
+.servers-channel-head > div {
+  min-width: 0;
 }
 
 .servers-channel-head svg {
@@ -332,14 +338,21 @@
 
 .servers-channel-head h2 {
   margin: 0 0 2px;
+  overflow: hidden;
   font-family: "Orbitron", sans-serif;
   font-size: 18px;
   font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .servers-channel-head span {
+  display: block;
+  overflow: hidden;
   color: var(--text-dim);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .servers-header-actions {
@@ -461,9 +474,10 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  width: fit-content;
+  align-items: flex-start;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: min(68ch, 70%);
+  max-width: min(68ch, 72%);
 }
 
 .servers-message.own .servers-message-content {
@@ -489,13 +503,16 @@
 
 .servers-message-bubble {
   position: relative;
-  display: inline-block;
-  width: fit-content;
   max-width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--border-soft);
   border-radius: 16px 16px 16px 5px;
   background: color-mix(in srgb, var(--theme-surface) 82%, transparent);
+}
+
+.servers-message-bubble:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--theme-primary) 60%, transparent);
+  outline-offset: 2px;
 }
 
 .servers-reply-preview {
@@ -581,7 +598,7 @@
   position: absolute;
   z-index: 3;
   top: -16px;
-  left: 0;
+  right: 10px;
   display: flex;
   align-items: center;
   gap: 2px;
@@ -597,18 +614,13 @@
 }
 
 .servers-message.own .servers-message-toolbar {
-  right: 0;
-  left: auto;
+  right: auto;
+  left: 10px;
 }
 
-.servers-message-toolbar.grouped {
-  top: 16px;
-}
-
+/* Hover on desktop; tap (focus) on touch screens */
 .servers-message-bubble:hover .servers-message-toolbar,
-.servers-message-bubble:focus-within .servers-message-toolbar,
-.servers-message-content:hover .servers-message-toolbar,
-.servers-message-content:focus-within .servers-message-toolbar {
+.servers-message-bubble:focus-within .servers-message-toolbar {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0);
@@ -626,7 +638,6 @@
   border-radius: 7px;
   background: transparent;
   color: var(--text-nav);
-  font-size: 14px;
   line-height: 1;
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
@@ -639,10 +650,6 @@
 
 .servers-message-toolbar button.danger:hover {
   background: color-mix(in srgb, var(--theme-danger) 14%, transparent);
-  color: var(--theme-danger);
-}
-
-.servers-message-toolbar button.danger:hover {
   color: var(--theme-danger);
 }
 
@@ -1063,65 +1070,266 @@
 }
 
 
+/* Drawer controls: only visible on tablet/mobile */
+
+.servers-panel-toggle,
+.servers-drawer-close,
+.servers-drawer-backdrop {
+  display: none;
+}
+
+
 /* =========================
    RESPONSIVE
 ========================= */
 
+/* The online-members list is dropped on smaller screens */
 @media (max-width: 1200px) {
   .servers-right-panel {
     display: none;
   }
 }
 
+/* Tablet + mobile: servers/channels become a slide-in drawer, chat gets the full width */
 @media (max-width: 900px) {
-  /* Server list moves above the chat instead of beside it */
   .servers-main-panel {
-    flex-direction: column;
+    overflow: hidden;
   }
 
   .servers-left-panel {
-    width: 100%;
+    position: absolute;
+    z-index: 40;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: min(320px, 86vw);
     min-width: 0;
-    max-height: 300px;
-    border-right: 0;
-    border-bottom: 1px solid var(--border-soft);
+    border-right: 1px solid var(--border-soft);
+    background: var(--theme-surface);
+    box-shadow: 18px 0 40px rgba(0, 0, 0, 0.35);
     overflow-y: auto;
+    overscroll-behavior: contain;
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition: transform 0.25s var(--ease-out-soft), visibility 0s linear 0.25s;
   }
 
-  .servers-channels-section {
-    max-height: 140px;
+  .servers-left-panel.open {
+    visibility: visible;
+    transform: translateX(0);
+    transition: transform 0.25s var(--ease-out-soft), visibility 0s;
+  }
+
+  .servers-drawer-backdrop {
+    display: block;
+    position: absolute;
+    z-index: 39;
+    inset: 0;
+    padding: 0;
+    border: 0;
+    background: rgba(0, 0, 0, 0.55);
+    cursor: default;
+  }
+
+  .servers-panel-toggle,
+  .servers-drawer-close {
+    width: 40px;
+    height: 40px;
     flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--border-soft);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--theme-text) 4%, transparent);
+    color: var(--text-nav);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .servers-panel-toggle:hover,
+  .servers-drawer-close:hover {
+    background: var(--theme-surface-hover);
+    color: var(--text-primary);
+  }
+
+  .servers-panel-toggle svg,
+  .servers-drawer-close svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  .servers-center-header {
+    justify-content: flex-start;
+  }
+
+  .servers-channel-head {
+    flex: 1;
+  }
+
+  .servers-header-actions {
+    margin-left: auto;
+  }
+
+  .servers-server-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .servers-server-tile {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Inside the drawer the whole panel scrolls instead of each section */
+  .servers-channels-section {
+    max-height: none;
+    flex-shrink: 0;
+    overflow: visible;
   }
 
   .servers-list-section {
-    flex: 0 0 auto;
-    min-height: 90px;
+    flex: 1 0 auto;
   }
 
-  .servers-center-panel {
-    flex: 1;
-    min-height: 0;
+  .servers-list {
+    overflow-y: visible;
   }
 }
 
+/* Mobile */
 @media (max-width: 700px) {
-  /* Home.css hides the sidebar and shows the bottom nav; leave room for it */
+  /* Home.css hides the sidebar and shows the bottom nav; keep everything clear of it */
   .servers-main-panel {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
-  .servers-center-header,
-  .servers-chat-area,
-  .servers-composer {
-    padding-right: 18px;
-    padding-left: 18px;
+  .servers-left-panel,
+  .servers-drawer-backdrop {
+    bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+
+  .servers-center-header {
+    gap: 10px;
+    padding: 12px 14px;
+  }
+
+  .servers-channel-head {
+    gap: 8px;
+  }
+
+  .servers-channel-head h2 {
+    font-size: 16px;
+  }
+
+  .servers-header-actions {
+    gap: 6px;
+  }
+
+  .servers-header-actions button {
+    width: 40px;
+    height: 40px;
+  }
+
+  .servers-chat-area {
+    padding: 14px 10px 8px;
+  }
+
+  .servers-day-divider {
+    margin: 14px 0 6px;
+  }
+
+  .servers-message {
+    gap: 8px;
+    padding: 1px 4px;
+  }
+
+  .servers-message.starts-group {
+    margin-top: 10px;
+  }
+
+  .servers-message-avatar,
+  .servers-message-avatar-spacer {
+    width: 30px;
+    height: 30px;
   }
 
   .servers-message-content {
-    max-width: 85%;
+    max-width: calc(100% - 38px);
+  }
+
+  .servers-message.own .servers-message-content {
+    max-width: 88%;
+  }
+
+  /* Bigger tap targets for the message actions */
+  .servers-message-toolbar button {
+    min-width: 36px;
+    flex-basis: 36px;
+    height: 36px;
+  }
+
+  .servers-jump-latest {
+    bottom: 12px;
+  }
+
+  .servers-composer {
+    padding: 10px 12px 12px;
+  }
+
+  .servers-composer-context {
+    margin-bottom: 8px;
+  }
+
+  .servers-input-wrapper {
+    gap: 8px;
+    padding: 6px 6px 6px 12px;
+  }
+
+  /* 16px stops iOS from zooming the page when the box is focused */
+  .servers-message-input {
+    font-size: 16px;
+    scrollbar-width: none;
+  }
+
+  .servers-message-input::-webkit-scrollbar {
+    display: none;
   }
 
   .servers-composer-hint {
     display: none;
   }
-} 
+}
+
+
+
+/* Prevent horizontal overflow in the server chat layout */
+.servers-main-panel,
+.servers-center-panel,
+.servers-chat-wrap {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Keep scrolling vertical only in the message area */
+.servers-chat-area {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-x: none;
+}
+
+/* Prevent message content from expanding the chat */
+.servers-messages,
+.servers-message,
+.servers-message-content {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.servers-message-text {
+  overflow-wrap: anywhere;
+}

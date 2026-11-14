@@ -4,7 +4,7 @@ import Welcome from "./pages/Welcome";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Home from "./pages/Home";
-import Clans from "./pages/Clans";
+import Clans, { ExploreClans } from "./pages/Clans";
 import Players from "./pages/Players";
 import Servers from "./pages/Servers";
 
@@ -26,6 +26,7 @@ function App() {
           <Route path="/home" element={<Home />} />
           <Route path="/servers" element={<Servers />} />
           <Route path="/clans" element={<Clans />} />
+          <Route path="/clans/explore" element={<ExploreClans />} />
           <Route path="/players" element={<Players />} />
         </Route>
       </Routes>

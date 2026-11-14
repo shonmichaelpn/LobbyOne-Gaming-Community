@@ -1,5 +1,5 @@
-import { Fragment, useEffect, useState, useRef } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useEffect, useState, useRef, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/context/AuthContext";
 import { useClan } from "@/context/ClanContext";
@@ -25,6 +25,7 @@ import {
   Hash,
   Send,
   MoreVertical,
+  Menu,
   ChevronLeft,
   ChevronRight,
   Check,
@@ -114,6 +115,17 @@ type ClanMember = {
   };
 };
 
+type ExploreClan = {
+  _id: string;
+  name: string;
+  tag: string;
+  description: string;
+  icon: string;
+  banner: string;
+  memberCount: number;
+  memberLimit: number;
+};
+
 type Friend = {
   _id: string;
 };
@@ -125,7 +137,26 @@ type FriendRequest = {
   };
 };
 
-type ClanSection = "chat" | "members";
+type ClanSection = "overview" | "chat" | "members" | "settings";
+
+type ClanOverviewDetails = {
+  clanId: string;
+  memberCount: number;
+  memberLimit: number;
+  privacy: "public" | "private";
+  userRole: string | null;
+  createdAt: string;
+};
+
+type ClanSettingsForm = {
+  name: string;
+  tag: string;
+  description: string;
+  icon: string;
+  banner: string;
+  privacy: "public" | "private";
+  memberLimit: number;
+};
 
 type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
 
@@ -361,9 +392,11 @@ function MobileNav() {
 interface ClansLeftSidebarProps {
   activeSection: ClanSection;
   onSelectSection: (section: ClanSection) => void;
+  isOpen: boolean;
+  onClose: () => void;
 }
 
-function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarProps) {
+function ClansLeftSidebar({ activeSection, onSelectSection, isOpen, onClose }: ClansLeftSidebarProps) {
   const [activeChannel, setActiveChannel] = useState("general");
   const { clan } = useClan();
   const { user: currentUser } = useAuth();
@@ -371,10 +404,7 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
   const [isLeader, setIsLeader] = useState(false);
 
   useEffect(() => {
-    if (!clan) {
-      setIsLeader(false);
-      return;
-    }
+    if (!clan) return;
 
     const controller = new AbortController();
 
@@ -417,19 +447,22 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
   }, [clan, currentUser?.id]);
 
   return (
-    <aside className="clans-left-sidebar">
+    <aside id="clans-left-sidebar" className={`clans-left-sidebar${isOpen ? " open" : ""}`}>
       <div className="clans-clan-header">
         <div className="clans-clan-info">
           <div className="clans-clan-avatar">
             {clan?.icon ? <img src={clan.icon} alt="" /> : <Shield aria-hidden="true" />}
           </div>
-          <div>
+          <div className="clans-clan-title">
             <h3>{clan?.name ?? "No clan"}</h3>
             <span className="clans-clan-members">
               {clanStats && clanStats.clanId === clan?._id ? clanStats.memberCount : "—"} members
             </span>
           </div>
         </div>
+        <button type="button" className="clans-drawer-close" aria-label="Close clan menu" onClick={onClose}>
+          <X aria-hidden="true" />
+        </button>
       </div>
 
       <nav className="clans-left-navigation">
@@ -439,8 +472,9 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
             type="button"
             className={`clans-left-nav-item${item.id === activeSection ? " active" : ""}`}
             onClick={() => {
-              if (item.id === "chat" || item.id === "members") {
+              if (item.id === "overview" || item.id === "chat" || item.id === "members" || item.id === "settings") {
                 onSelectSection(item.id);
+                onClose();
               }
             }}
           >
@@ -458,7 +492,10 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
               key={channel.id}
               type="button"
               className={`clans-channel${channel.id === activeChannel ? " active" : ""}`}
-              onClick={() => setActiveChannel(channel.id)}
+              onClick={() => {
+                setActiveChannel(channel.id);
+                onClose();
+              }}
             >
               <Hash aria-hidden="true" />
               <span>{channel.name}</span>
@@ -485,7 +522,7 @@ function ClansLeftSidebar({ activeSection, onSelectSection }: ClansLeftSidebarPr
   );
 }
 
-function ChatArea() {
+function ChatArea({ onOpenPanel }: { onOpenPanel: () => void }) {
   const socket = useSocket();
   const { user } = useAuth();
   const { clan } = useClan();
@@ -876,6 +913,15 @@ function ChatArea() {
   return (
     <main className="clans-chat-area">
       <header className="clans-chat-header">
+        <button
+          type="button"
+          className="clans-panel-toggle"
+          aria-label="Open clan menu"
+          aria-controls="clans-left-sidebar"
+          onClick={onOpenPanel}
+        >
+          <Menu aria-hidden="true" />
+        </button>
         <div className="clans-channel-info">
           <Hash aria-hidden="true" />
           <div>
@@ -1234,7 +1280,398 @@ function ChatArea() {
   );
 }
 
-function MembersArea() {
+function ClanOverviewArea({ onOpenPanel }: { onOpenPanel: () => void }) {
+  const { clan, refreshClan } = useClan();
+  const [details, setDetails] = useState<ClanOverviewDetails | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const currentDetails = clan && details?.clanId === clan._id ? details : null;
+
+  useEffect(() => {
+    if (!clan) return;
+
+    const controller = new AbortController();
+    const loadDetails = async () => {
+      try {
+        const response = await fetch(`/api/clans/${clan._id}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(data?.message ?? "Failed to load clan details");
+        }
+
+        setDetails({
+          clanId: clan._id,
+          memberCount: data.memberCount,
+          memberLimit: data.clan.memberLimit,
+          privacy: data.clan.privacy,
+          userRole: data.userRole,
+          createdAt: data.clan.createdAt,
+        });
+        setLoadError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load clan overview:", error);
+        setLoadError(error instanceof Error ? error.message : "Failed to load clan details");
+      }
+    };
+
+    void loadDetails();
+    return () => controller.abort();
+  }, [clan]);
+
+  const handleLeaveClan = async () => {
+    if (!clan || !currentDetails || currentDetails.userRole === "leader") return;
+
+    setIsLeaving(true);
+    setLeaveError(null);
+
+    try {
+      const response = await fetch(`/api/clans/${clan._id}/leave`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to leave clan");
+      }
+
+      await refreshClan();
+    } catch (error) {
+      console.error("Failed to leave clan:", error);
+      setLeaveError(error instanceof Error ? error.message : "Failed to leave clan");
+    } finally {
+      setIsLeaving(false);
+      setIsConfirmingLeave(false);
+    }
+  };
+
+  return (
+    <main className="clans-overview-area">
+      <header className="clans-overview-header">
+        <button
+          type="button"
+          className="clans-panel-toggle"
+          aria-label="Open clan menu"
+          aria-controls="clans-left-sidebar"
+          onClick={onOpenPanel}
+        >
+          <Menu aria-hidden="true" />
+        </button>
+        <div>
+          <h2>Overview</h2>
+          <p>Clan details and membership information</p>
+        </div>
+      </header>
+
+      {clan && (
+        <div className="clans-overview-content">
+          <section className="clans-overview-details">
+            {clan.banner && (
+              <div className="clans-overview-banner">
+                <img src={clan.banner} alt="" />
+              </div>
+            )}
+            <div className="clans-overview-identity">
+              <div className="clans-overview-icon">
+                {clan.icon ? <img src={clan.icon} alt="" /> : <Shield aria-hidden="true" />}
+              </div>
+              <div>
+                <h3>{clan.name}</h3>
+                <span>[{clan.tag}]</span>
+              </div>
+            </div>
+            <p className="clans-overview-description">
+              {clan.description || "This clan hasn't added a description yet."}
+            </p>
+
+            {loadError ? (
+              <p className="clans-overview-error" role="alert">{loadError}</p>
+            ) : currentDetails ? (
+              <dl className="clans-overview-stats">
+                <div>
+                  <dt>Members</dt>
+                  <dd>{currentDetails.memberCount} / {currentDetails.memberLimit}</dd>
+                </div>
+                <div>
+                  <dt>Visibility</dt>
+                  <dd>{currentDetails.privacy === "public" ? "Public" : "Private"}</dd>
+                </div>
+                <div>
+                  <dt>Created</dt>
+                  <dd>{new Date(currentDetails.createdAt).toLocaleDateString()}</dd>
+                </div>
+              </dl>
+            ) : (
+              <p className="clans-overview-loading" role="status">Loading clan details...</p>
+            )}
+          </section>
+
+          <section className="clans-overview-leave">
+            <div>
+              <h3>Leave clan</h3>
+              <p>
+                Leaving removes you from this clan and its member chat. You can join or create another clan after 3 days.
+              </p>
+              {currentDetails?.userRole === "leader" && (
+                <p className="clans-overview-leader-note">
+                  Clan leaders must transfer leadership or delete the clan before leaving.
+                </p>
+              )}
+              {leaveError && <p className="clans-overview-error" role="alert">{leaveError}</p>}
+            </div>
+            <div className="clans-overview-leave-actions">
+              {isConfirmingLeave ? (
+                <>
+                  <button
+                    type="button"
+                    className="clans-overview-cancel"
+                    onClick={() => setIsConfirmingLeave(false)}
+                    disabled={isLeaving}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="clans-overview-leave-button"
+                    onClick={() => void handleLeaveClan()}
+                    disabled={isLeaving}
+                  >
+                    {isLeaving ? "Leaving..." : "Confirm leave"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="clans-overview-leave-button"
+                  onClick={() => setIsConfirmingLeave(true)}
+                  disabled={!currentDetails || currentDetails.userRole === "leader"}
+                >
+                  Leave clan
+                </button>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ClanSettingsArea({ onOpenPanel }: { onOpenPanel: () => void }) {
+  const { clan, refreshClan } = useClan();
+  const [form, setForm] = useState<ClanSettingsForm>({
+    name: "",
+    tag: "",
+    description: "",
+    icon: "",
+    banner: "",
+    privacy: "public",
+    memberLimit: 20,
+  });
+  const [isLoading, setIsLoading] = useState(true);
+  const [isLeader, setIsLeader] = useState<boolean | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!clan) return;
+
+    const controller = new AbortController();
+    const loadSettings = async () => {
+      setIsLoading(true);
+      try {
+        const response = await fetch(`/api/clans/${clan._id}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(data?.message ?? "Failed to load clan settings");
+        }
+
+        const clanData = data.clan;
+        setForm({
+          name: clanData.name ?? "",
+          tag: clanData.tag ?? "",
+          description: clanData.description ?? "",
+          icon: clanData.icon ?? "",
+          banner: clanData.banner ?? "",
+          privacy: clanData.privacy === "private" ? "private" : "public",
+          memberLimit: clanData.memberLimit ?? 20,
+        });
+        setIsLeader(data.userRole === "leader");
+        setError(null);
+      } catch (loadError) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load clan settings:", loadError);
+        setError(loadError instanceof Error ? loadError.message : "Failed to load clan settings");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    void loadSettings();
+    return () => controller.abort();
+  }, [clan]);
+
+  const updateForm = <K extends keyof ClanSettingsForm>(key: K, value: ClanSettingsForm[K]) => {
+    setForm((currentForm) => ({ ...currentForm, [key]: value }));
+    setSuccess(null);
+  };
+
+  const saveSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!clan || !isLeader) return;
+
+    setIsSaving(true);
+    setError(null);
+    setSuccess(null);
+    try {
+      const response = await fetch(`/api/clans/${clan._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(form),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to save clan settings");
+      }
+
+      setForm({
+        name: data.clan.name,
+        tag: data.clan.tag,
+        description: data.clan.description ?? "",
+        icon: data.clan.icon ?? "",
+        banner: data.clan.banner ?? "",
+        privacy: data.clan.privacy,
+        memberLimit: data.clan.memberLimit,
+      });
+      setSuccess("Clan settings saved.");
+      await refreshClan();
+    } catch (saveError) {
+      console.error("Failed to save clan settings:", saveError);
+      setError(saveError instanceof Error ? saveError.message : "Failed to save clan settings");
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <main className="clans-settings-area">
+      <header className="clans-overview-header">
+        <button
+          type="button"
+          className="clans-panel-toggle"
+          aria-label="Open clan menu"
+          aria-controls="clans-left-sidebar"
+          onClick={onOpenPanel}
+        >
+          <Menu aria-hidden="true" />
+        </button>
+        <div>
+          <h2>Clan settings</h2>
+          <p>Update your clan details and membership options</p>
+        </div>
+      </header>
+
+      {isLoading ? (
+        <p className="clans-settings-state" role="status">Loading clan settings...</p>
+      ) : isLeader ? (
+        <form className="clans-settings-form" onSubmit={(event) => void saveSettings(event)}>
+          <label>
+            Clan name
+            <input
+              value={form.name}
+              onChange={(event) => updateForm("name", event.target.value)}
+              maxLength={50}
+              required
+            />
+          </label>
+          <label>
+            Clan tag
+            <input
+              value={form.tag}
+              onChange={(event) => updateForm("tag", event.target.value.toUpperCase())}
+              maxLength={6}
+              required
+            />
+          </label>
+          <label className="wide">
+            Clan description
+            <textarea
+              value={form.description}
+              onChange={(event) => updateForm("description", event.target.value)}
+              maxLength={300}
+              rows={4}
+            />
+          </label>
+          <label>
+            Icon image URL
+            <input
+              type="url"
+              value={form.icon}
+              onChange={(event) => updateForm("icon", event.target.value)}
+              placeholder="https://example.com/icon.png"
+            />
+          </label>
+          <label>
+            Banner image URL
+            <input
+              type="url"
+              value={form.banner}
+              onChange={(event) => updateForm("banner", event.target.value)}
+              placeholder="https://example.com/banner.png"
+            />
+          </label>
+          <label>
+            Visibility
+            <select
+              value={form.privacy}
+              onChange={(event) => updateForm("privacy", event.target.value as ClanSettingsForm["privacy"])}
+            >
+              <option value="public">Public</option>
+              <option value="private">Private</option>
+            </select>
+          </label>
+          <label>
+            Member limit
+            <select
+              value={form.memberLimit}
+              onChange={(event) => updateForm("memberLimit", Number(event.target.value))}
+            >
+              <option value={20}>20 members</option>
+              <option value={50}>50 members</option>
+              <option value={80}>80 members</option>
+            </select>
+          </label>
+
+          {error && <p className="clans-settings-message error" role="alert">{error}</p>}
+          {success && <p className="clans-settings-message success" role="status">{success}</p>}
+          <div className="clans-settings-actions">
+            <button type="submit" disabled={isSaving}>
+              {isSaving ? "Saving..." : "Save changes"}
+            </button>
+          </div>
+        </form>
+      ) : error ? (
+        <p className="clans-settings-message error" role="alert">{error}</p>
+      ) : (
+        <p className="clans-settings-message error" role="alert">
+          Only the clan leader can update clan settings.
+        </p>
+      )}
+    </main>
+  );
+}
+
+function MembersArea({ onOpenPanel }: { onOpenPanel: () => void }) {
   const { clan } = useClan();
   const { user: currentUser } = useAuth();
   const socket = useSocket();
@@ -1242,8 +1679,10 @@ function MembersArea() {
     clanId: string;
     members: ClanMember[];
     loading: boolean;
+    userRole: string | null;
   } | null>(null);
   const members = clan && memberData?.clanId === clan._id ? memberData.members : [];
+  const isLeader = clan && memberData?.clanId === clan._id && memberData.userRole === "leader";
   const isLoading = Boolean(clan) && (
     !memberData || memberData.clanId !== clan?._id || memberData.loading
   );
@@ -1253,6 +1692,7 @@ function MembersArea() {
   const [sentRequestIds, setSentRequestIds] = useState<Set<string>>(new Set());
   const [pendingActionId, setPendingActionId] = useState<string | null>(null);
   const [friendError, setFriendError] = useState<string | null>(null);
+  const [memberManagementError, setMemberManagementError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!clan) return;
@@ -1271,11 +1711,16 @@ function MembersArea() {
           throw new Error(data.message ?? "Failed to load clan members");
         }
 
-        setMemberData({ clanId: clan._id, members: data.members, loading: false });
+        setMemberData({
+          clanId: clan._id,
+          members: data.members,
+          loading: false,
+          userRole: data.userRole ?? null,
+        });
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to load clan members:", error);
-          setMemberData({ clanId: clan._id, members: [], loading: false });
+          setMemberData({ clanId: clan._id, members: [], loading: false, userRole: null });
         }
       }
     };
@@ -1369,6 +1814,73 @@ function MembersArea() {
     }
   };
 
+  const updateMemberRole = async (memberId: string, role: "coLeader" | "officer" | "member") => {
+    if (!clan || !isLeader) return;
+
+    setPendingActionId(memberId);
+    setMemberManagementError(null);
+    try {
+      const response = await fetch(`/api/clans/${clan._id}/members/${memberId}/role`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ role }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to update member role");
+      }
+
+      setMemberData((currentData) =>
+        !currentData || currentData.clanId !== clan._id
+          ? currentData
+          : {
+              ...currentData,
+              members: currentData.members.map((member) =>
+                member.user._id === memberId ? { ...member, role } : member
+              ),
+            }
+      );
+    } catch (error) {
+      console.error("Failed to update clan member role:", error);
+      setMemberManagementError(error instanceof Error ? error.message : "Failed to update member role");
+    } finally {
+      setPendingActionId(null);
+    }
+  };
+
+  const removeMember = async (member: ClanMember) => {
+    if (!clan || !isLeader) return;
+    if (!window.confirm(`Remove ${member.user.displayName} from this clan?`)) return;
+
+    setPendingActionId(member.user._id);
+    setMemberManagementError(null);
+    try {
+      const response = await fetch(`/api/clans/${clan._id}/members/${member.user._id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to remove clan member");
+      }
+
+      setMemberData((currentData) =>
+        !currentData || currentData.clanId !== clan._id
+          ? currentData
+          : {
+              ...currentData,
+              members: currentData.members.filter((item) => item.user._id !== member.user._id),
+            }
+      );
+    } catch (error) {
+      console.error("Failed to remove clan member:", error);
+      setMemberManagementError(error instanceof Error ? error.message : "Failed to remove clan member");
+    } finally {
+      setPendingActionId(null);
+    }
+  };
+
   useEffect(() => {
     const handlePresenceChange = ({ userId, status }: {
       userId: string;
@@ -1406,12 +1918,23 @@ function MembersArea() {
   return (
     <main className="clans-members-area">
       <header className="clans-members-page-header">
-        <div>
-          <div className="clans-members-title-row">
-            <Users aria-hidden="true" />
-            <h2>Members</h2>
+        <div className="clans-members-heading">
+          <button
+            type="button"
+            className="clans-panel-toggle"
+            aria-label="Open clan menu"
+            aria-controls="clans-left-sidebar"
+            onClick={onOpenPanel}
+          >
+            <Menu aria-hidden="true" />
+          </button>
+          <div>
+            <div className="clans-members-title-row">
+              <Users aria-hidden="true" />
+              <h2>Members</h2>
+            </div>
+            <p>{members.length} members · {onlineCount} online</p>
           </div>
-          <p>{members.length} members · {onlineCount} online</p>
         </div>
         <label className="clans-members-search">
           <Search aria-hidden="true" />
@@ -1488,6 +2011,37 @@ function MembersArea() {
                     )}
                   </div>
                 )}
+                {isLeader && !isCurrentUser && member.role !== "leader" && (
+                  <div className="clans-member-management">
+                    <label className="clans-member-role-select">
+                      <span>Role</span>
+                      <select
+                        value={member.role}
+                        onChange={(event) => {
+                          const role = event.target.value;
+                          if (role === "coLeader" || role === "officer" || role === "member") {
+                            void updateMemberRole(member.user._id, role);
+                          }
+                        }}
+                        disabled={isActionPending}
+                        aria-label={`Change role for ${member.user.displayName}`}
+                      >
+                        <option value="member">Member</option>
+                        <option value="officer">Officer</option>
+                        <option value="coLeader">Co-leader</option>
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      className="clans-member-remove-button"
+                      onClick={() => void removeMember(member)}
+                      disabled={isActionPending}
+                    >
+                      <Trash2 aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
+                )}
               </article>
             );
           })
@@ -1496,6 +2050,7 @@ function MembersArea() {
         )}
       </div>
       {friendError && <p className="clans-members-friend-error" role="alert">{friendError}</p>}
+      {memberManagementError && <p className="clans-members-friend-error" role="alert">{memberManagementError}</p>}
     </main>
   );
 }
@@ -1605,12 +2160,24 @@ function ClansRightSidebar({ isCollapsed, onToggle }: ClansRightSidebarProps) {
 
 function Clans() {
   const { logout } = useAuth();
+  const { clan, isLoading: isClanLoading } = useClan();
   const { theme, setTheme } = useTheme();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMembersSidebarCollapsed, setIsMembersSidebarCollapsed] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<ClanSection>("chat");
+  // Mobile/tablet only: the clan menu (sections + channels) opens as a slide-in drawer.
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isPanelOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsPanelOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPanelOpen]);
 
   const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
 
@@ -1631,18 +2198,251 @@ function Clans() {
         onLogout={logout}
       />
 
-      <ClansLeftSidebar activeSection={activeSection} onSelectSection={setActiveSection} />
-      {activeSection === "chat" ? (
+      {isPanelOpen && !isClanLoading && clan && (
+        <button
+          type="button"
+          className="clans-drawer-backdrop"
+          aria-label="Close clan menu"
+          onClick={() => setIsPanelOpen(false)}
+        />
+      )}
+
+      {isClanLoading ? (
+        <main className="clans-empty-page" role="status">
+          <p>Loading your clan...</p>
+        </main>
+      ) : clan ? (
         <>
-          <ChatArea />
-          <ClansRightSidebar
-            isCollapsed={isMembersSidebarCollapsed}
-            onToggle={() => setIsMembersSidebarCollapsed((collapsed) => !collapsed)}
+          <ClansLeftSidebar
+            activeSection={activeSection}
+            onSelectSection={setActiveSection}
+            isOpen={isPanelOpen}
+            onClose={() => setIsPanelOpen(false)}
           />
+          {activeSection === "chat" ? (
+            <>
+              <ChatArea onOpenPanel={() => setIsPanelOpen(true)} />
+              <ClansRightSidebar
+                isCollapsed={isMembersSidebarCollapsed}
+                onToggle={() => setIsMembersSidebarCollapsed((collapsed) => !collapsed)}
+              />
+            </>
+          ) : activeSection === "members" ? (
+            <MembersArea onOpenPanel={() => setIsPanelOpen(true)} />
+          ) : activeSection === "overview" ? (
+            <ClanOverviewArea onOpenPanel={() => setIsPanelOpen(true)} />
+          ) : (
+            <ClanSettingsArea onOpenPanel={() => setIsPanelOpen(true)} />
+          )}
         </>
       ) : (
-        <MembersArea />
+        <main className="clans-empty-page">
+          <section className="clans-empty-card" aria-labelledby="clans-empty-title">
+            <div className="clans-empty-icon">
+              <Shield aria-hidden="true" />
+            </div>
+            <h1 id="clans-empty-title">Join a clan</h1>
+            <p>
+              You’re not part of a clan yet. Join one to meet teammates, chat, and plan your next game.
+            </p>
+            <Link to="/clans/explore" className="clans-empty-explore-button">
+              Explore clans
+            </Link>
+          </section>
+        </main>
       )}
+
+      <MobileNav />
+    </div>
+  );
+}
+
+export function ExploreClans() {
+  const { logout } = useAuth();
+  const { clan: currentClan, isLoading: isClanLoading, refreshClan } = useClan();
+  const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const [clans, setClans] = useState<ExploreClan[]>([]);
+  const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joiningClanId, setJoiningClanId] = useState<string | null>(null);
+  const [joinCooldownUntil, setJoinCooldownUntil] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadClans = async () => {
+      try {
+        const response = await fetch("/api/clans/explore", {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const data = await response.json().catch(() => null);
+        if (!response.ok) {
+          throw new Error(data?.message ?? "Failed to load public clans");
+        }
+        if (!Array.isArray(data?.clans)) {
+          throw new Error("Unexpected public clans response");
+        }
+
+        setClans(data.clans);
+        setJoinCooldownUntil(data.joinCooldownUntil ?? null);
+        setLoadError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load public clans:", error);
+        setLoadError(error instanceof Error ? error.message : "Failed to load public clans");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    void loadClans();
+    return () => controller.abort();
+  }, []);
+
+  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const activeCooldownUntil =
+    joinCooldownUntil && new Date(joinCooldownUntil) > new Date() ? joinCooldownUntil : null;
+  const filteredClans = clans.filter((item) => {
+    const query = search.trim().toLowerCase();
+    return !query || `${item.name} ${item.tag} ${item.description}`.toLowerCase().includes(query);
+  });
+
+  const selectTheme = (value: ThemeValue) => {
+    void setTheme(value);
+    setIsThemeMenuOpen(false);
+  };
+
+  const handleJoinClan = async (clanId: string) => {
+    setJoiningClanId(clanId);
+    setJoinError(null);
+
+    try {
+      const response = await fetch(`/api/clans/${clanId}/join`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({}),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        if (data?.cooldownUntil) setJoinCooldownUntil(data.cooldownUntil);
+        throw new Error(data?.message ?? "Failed to join clan");
+      }
+
+      await refreshClan();
+      navigate("/clans", { replace: true });
+    } catch (error) {
+      console.error("Failed to join clan:", error);
+      setJoinError(error instanceof Error ? error.message : "Failed to join clan");
+    } finally {
+      setJoiningClanId(null);
+    }
+  };
+
+  return (
+    <div className={`home-page clans-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <MainSidebar
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+        currentTheme={currentTheme}
+        isThemeMenuOpen={isThemeMenuOpen}
+        onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}
+        onSelectTheme={selectTheme}
+        onLogout={logout}
+      />
+
+      <main className="clans-explore-page">
+        <header className="clans-explore-header">
+          <Link to="/clans" className="clans-explore-back">
+            <ChevronLeft aria-hidden="true" />
+            <span>Back to clans</span>
+          </Link>
+          <div className="clans-explore-title">
+            <h1>Explore clans</h1>
+            <p>Find a public clan and team up with other players.</p>
+          </div>
+          <label className="clans-explore-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search clans"
+              aria-label="Search public clans"
+            />
+          </label>
+        </header>
+
+        {activeCooldownUntil && (
+          <p className="clans-cooldown-notice" role="status">
+            You can join or create another clan after {new Date(activeCooldownUntil).toLocaleString()}.
+          </p>
+        )}
+
+        {isLoading ? (
+          <p className="clans-directory-state" role="status">Loading public clans...</p>
+        ) : loadError ? (
+          <p className="clans-directory-state error" role="alert">{loadError}</p>
+        ) : filteredClans.length === 0 ? (
+          <p className="clans-directory-state">
+            {clans.length === 0 ? "No public clans are available yet." : "No clans match your search."}
+          </p>
+        ) : (
+          <div className="clans-directory-grid">
+            {filteredClans.map((item) => {
+              const isFull = item.memberCount >= item.memberLimit;
+              const isJoining = joiningClanId === item._id;
+
+              return (
+                <article className="clans-directory-card" key={item._id}>
+                  <div className="clans-directory-card-heading">
+                    <div className="clans-directory-avatar">
+                      {item.icon ? <img src={item.icon} alt="" /> : <Shield aria-hidden="true" />}
+                    </div>
+                    <div className="clans-directory-name">
+                      <h2>{item.name}</h2>
+                      <span>[{item.tag}]</span>
+                    </div>
+                  </div>
+                  <p className="clans-directory-description">
+                    {item.description || "This clan hasn't added a description yet."}
+                  </p>
+                  <div className="clans-directory-card-footer">
+                    <span className="clans-directory-members">
+                      <Users aria-hidden="true" />
+                      {item.memberCount} / {item.memberLimit} members
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleJoinClan(item._id)}
+                      disabled={isClanLoading || !!currentClan || isFull || !!activeCooldownUntil || joiningClanId !== null}
+                    >
+                      {currentClan
+                        ? "Already in a clan"
+                        : activeCooldownUntil
+                          ? "Cooldown active"
+                          : isFull
+                            ? "Full"
+                            : isJoining
+                              ? "Joining..."
+                              : "Join clan"}
+                    </button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        {joinError && <p className="clans-directory-error" role="alert">{joinError}</p>}
+      </main>
 
       <MobileNav />
     </div>

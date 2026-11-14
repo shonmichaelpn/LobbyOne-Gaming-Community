@@ -93,9 +93,11 @@
 /* Content split */
 
 .players-content {
+  position: relative;
   display: flex;
   flex: 1;
   min-height: 0;
+  overflow: hidden;
 }
 
 
@@ -130,6 +132,8 @@
 }
 
 .players-friend-list {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -439,6 +443,7 @@
 
 .players-message-bubble {
   position: relative;
+  width: fit-content;
   max-width: 100%;
   padding: 8px 12px;
   border: 1px solid var(--border-soft);
@@ -1023,6 +1028,13 @@
 }
 
 
+/* Back arrow in the chat header: only shown in the single-pane (phone) layout */
+
+.players-chat-back {
+  display: none;
+}
+
+
 /* =========================
    RESPONSIVE
 ========================= */
@@ -1031,17 +1043,82 @@
   .players-topbar {
     padding: 20px 30px 16px;
   }
+}
 
-  .players-content {
-    flex-direction: column;
-  }
-
+/* Single-pane, WhatsApp-style: the friends list fills the screen and
+   tapping a friend slides their chat in over it. */
+@media (max-width: 900px) {
   .players-friends-panel {
     width: 100%;
     min-width: 0;
-    max-height: 260px;
+    flex: 1;
     border-right: none;
-    border-bottom: 1px solid var(--border-soft);
+  }
+
+  .players-friend-item:hover {
+    transform: none;
+  }
+
+  .players-chat-panel {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: var(--theme-bg);
+    visibility: hidden;
+    transform: translateX(100%);
+    transition: transform 0.28s var(--ease-out-soft), visibility 0s linear 0.28s;
+  }
+
+  .players-content.mobile-chat-open .players-chat-panel {
+    visibility: visible;
+    transform: none;
+    transition-delay: 0s;
+  }
+
+  .players-chat-back {
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    margin-left: -6px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .players-chat-back:active {
+    background: var(--theme-surface-hover);
+  }
+
+  .players-chat-back svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .players-chat-user {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .players-chat-user > div:last-child {
+    min-width: 0;
+  }
+
+  .players-chat-user h3,
+  .players-chat-user span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* You are already in a DM, so the DM button is pointless here */
+  .players-dm-button {
+    display: none;
   }
 }
 
@@ -1052,21 +1129,164 @@
   }
 
   .players-topbar {
-    padding: 18px 18px 14px;
+    padding: 14px 16px 12px;
   }
 
-  .players-chat-header,
-  .players-message-list,
-  .players-composer {
-    padding-right: 18px;
-    padding-left: 18px;
+  .players-tab {
+    padding: 8px 14px;
+  }
+
+  /* --- Friends list, like a chat list --- */
+
+  .players-friends-header {
+    padding: 14px 18px 10px;
+  }
+
+  .players-friend-list {
+    gap: 0;
+    padding: 0;
+  }
+
+  .players-friend-item {
+    min-height: 68px;
+    gap: 14px;
+    padding: 10px 18px;
+    border: 0;
+    border-bottom: 1px solid var(--border-hairline);
+    border-radius: 0;
+  }
+
+  .players-friend-item.active {
+    border-left: 0;
+    background: transparent;
+  }
+
+  .players-friend-item:active {
+    background: var(--theme-border-subtle);
+  }
+
+  .players-friend-avatar {
+    width: 50px;
+    height: 50px;
+    min-width: 50px;
+    font-size: 18px;
+  }
+
+  .players-friend-avatar::after {
+    width: 13px;
+    height: 13px;
+  }
+
+  .players-friend-meta strong {
+    font-size: 16px;
+  }
+
+  .players-friend-meta span {
+    font-size: 13px;
+  }
+
+  /* The presence dot already sits on the avatar */
+  .players-friend-status {
+    display: none;
+  }
+
+  /* --- Open chat covers the whole screen, including the bottom nav --- */
+
+  .players-chat-panel {
+    position: fixed;
+    z-index: 80;
+    height: 100vh;
+    height: 100dvh;
+  }
+
+  .players-chat-header {
+    gap: 8px;
+    padding: calc(10px + env(safe-area-inset-top)) 12px 10px;
+  }
+
+  .players-chat-user {
+    gap: 10px;
+  }
+
+  .players-chat-user .players-friend-avatar {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    font-size: 15px;
+  }
+
+  .players-chat-user h3 {
+    font-size: 16px;
+  }
+
+  .players-message-list {
+    padding: 14px 12px 8px;
+  }
+
+  .players-message {
+    padding-right: 2px;
+    padding-left: 2px;
+  }
+
+  .players-message-avatar,
+  .players-message-avatar-spacer {
+    width: 30px;
+    height: 30px;
   }
 
   .players-message-content {
-    max-width: 85%;
+    flex: 0 1 auto;
+    max-width: calc(100% - 40px);
+  }
+
+  .players-message.own .players-message-content {
+    max-width: 86%;
+  }
+
+  .players-message-toolbar button {
+    min-width: 36px;
+    flex: 0 0 36px;
+    height: 36px;
+    font-size: 16px;
+  }
+
+  .players-message-toolbar button svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .players-composer {
+    padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+
+  .players-input-wrapper {
+    gap: 8px;
+    padding: 6px 6px 6px 14px;
+    border-radius: 22px;
+  }
+
+  /* 16px stops iOS from zooming the page when the input is focused */
+  .players-message-input {
+    font-size: 16px;
+  }
+
+  .players-send-button {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
   }
 
   .players-composer-hint {
     display: none;
   }
-}  
+
+  .players-chat-state {
+    padding: 48px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .players-chat-panel {
+    transition: none;
+  }
+}

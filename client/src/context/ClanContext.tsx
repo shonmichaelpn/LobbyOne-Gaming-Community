@@ -44,7 +44,7 @@ export const ClanProvider = ({
     }
 
     try {
-      setIsLoading(true);
+      if (!clan) setIsLoading(true);
       console.log("🔄 Fetching current clan for:", user.id);
 
       const response = await fetch("/api/clans/my", {

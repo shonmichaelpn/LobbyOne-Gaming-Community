@@ -17,6 +17,7 @@ import {
   Users,
   Hash,
   Bell,
+  Menu,
   Palette,
   Reply,
   Trash2,
@@ -359,6 +360,17 @@ function Servers() {
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unseenCount, setUnseenCount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
+  // Mobile/tablet only: the server + channel list opens as a slide-in drawer.
+  const [isPanelOpen, setIsPanelOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isPanelOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsPanelOpen(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isPanelOpen]);
 
   useEffect(() => {
     const container = chatContainerRef.current;
@@ -861,7 +873,16 @@ function Servers() {
       />
 
       <main className="servers-main-panel">
-        <aside className="servers-left-panel">
+        {isPanelOpen && (
+          <button
+            type="button"
+            className="servers-drawer-backdrop"
+            aria-label="Close servers and channels"
+            onClick={() => setIsPanelOpen(false)}
+          />
+        )}
+
+        <aside id="servers-left-panel" className={`servers-left-panel${isPanelOpen ? " open" : ""}`}>
           <div className="servers-server-header">
             <div className="servers-server-tile">
               <div className="servers-server-avatar">
@@ -872,6 +893,14 @@ function Servers() {
                 <span>{selectedServer ? `${selectedServer.memberCount ?? 0} members` : "Loading..."}</span>
               </div>
             </div>
+            <button
+              type="button"
+              className="servers-drawer-close"
+              aria-label="Close servers and channels"
+              onClick={() => setIsPanelOpen(false)}
+            >
+              <X aria-hidden="true" />
+            </button>
           </div>
 
           <div className="servers-content-nav">
@@ -908,6 +937,7 @@ function Servers() {
                       aria-current={currentChannelId === channel._id ? "page" : undefined}
                       onClick={() => {
                         setSelectedChannelId(channel._id);
+                        setIsPanelOpen(false);
                         setMessageSendError(null);
                         setReplyingTo(null);
                         setEditingMessageId(null);
@@ -978,6 +1008,16 @@ function Servers() {
 
         <section className="servers-center-panel">
           <header className="servers-center-header">
+            <button
+              type="button"
+              className="servers-panel-toggle"
+              aria-label="Open servers and channels"
+              aria-controls="servers-left-panel"
+              aria-expanded={isPanelOpen}
+              onClick={() => setIsPanelOpen(true)}
+            >
+              <Menu aria-hidden="true" />
+            </button>
             <div className="servers-channel-head">
               <Hash aria-hidden="true" />
               <div>
@@ -1075,8 +1115,42 @@ function Servers() {
                           ))}
 
                         <div className="servers-message-content">
+                          {startsGroup && (
+                            <div className="servers-message-header">
+                              {!isOwn && <span className="servers-message-user">{senderName}</span>}
+                              <time className="servers-message-time" dateTime={message.createdAt}>
+                                {formatMessageTime(message.createdAt)}
+                              </time>
+                            </div>
+                          )}
+
+                          <div className="servers-message-bubble" tabIndex={0}>
+                            {message.replyTo && (
+                              <button
+                                type="button"
+                                className="servers-reply-preview"
+                                onClick={() =>
+                                  document.getElementById(`server-message-${message.replyTo?._id}`)
+                                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
+                                }
+                              >
+                                <small>
+                                  Replying to {message.replyTo.sender.displayName || message.replyTo.sender.username || "message"}
+                                </small>
+                                <span>{message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}</span>
+                              </button>
+                            )}
+                            {message.isDeleted ? (
+                              <p className="servers-deleted-message">This message was deleted.</p>
+                            ) : (
+                              <p className="servers-message-text">
+                                {renderMessageContent(message.content)}
+                                {message.isEdited && <small className="servers-edited-indicator">(edited)</small>}
+                              </p>
+                            )}
+                            {message.isPending && <span className="servers-message-pending">Sending...</span>}
                           {!message.isPending && !message.isDeleted && (
-                            <div className={`servers-message-toolbar${startsGroup ? " grouped" : ""}`}>
+                            <div className="servers-message-toolbar">
                               <button
                                 type="button"
                                 aria-label="Reply to message"
@@ -1130,40 +1204,6 @@ function Servers() {
                               )}
                             </div>
                           )}
-                          {startsGroup && (
-                            <div className="servers-message-header">
-                              {!isOwn && <span className="servers-message-user">{senderName}</span>}
-                              <time className="servers-message-time" dateTime={message.createdAt}>
-                                {formatMessageTime(message.createdAt)}
-                              </time>
-                            </div>
-                          )}
-
-                          <div className="servers-message-bubble">
-                            {message.replyTo && (
-                              <button
-                                type="button"
-                                className="servers-reply-preview"
-                                onClick={() =>
-                                  document.getElementById(`server-message-${message.replyTo?._id}`)
-                                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                                }
-                              >
-                                <small>
-                                  Replying to {message.replyTo.sender.displayName || message.replyTo.sender.username || "message"}
-                                </small>
-                                <span>{message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}</span>
-                              </button>
-                            )}
-                            {message.isDeleted ? (
-                              <p className="servers-deleted-message">This message was deleted.</p>
-                            ) : (
-                              <p className="servers-message-text">
-                                {renderMessageContent(message.content)}
-                                {message.isEdited && <small className="servers-edited-indicator">(edited)</small>}
-                              </p>
-                            )}
-                            {message.isPending && <span className="servers-message-pending">Sending...</span>}
                           </div>
                         </div>
                       </div>

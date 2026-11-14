@@ -8,6 +8,7 @@ import { useSocket } from "@/socket/SocketProvider";
 
 import {
   ArrowDown,
+  ArrowLeft,
   Check,
   Home as HomeIcon,
   LogOut,
@@ -366,6 +367,8 @@ function Players() {
   const [reloadKey, setReloadKey] = useState(0);
   const [isAtBottom, setIsAtBottom] = useState(true);
   const [unseenCount, setUnseenCount] = useState(0);
+  // On narrow screens the page shows either the friends list or one chat (like WhatsApp).
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   const messageListRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
@@ -386,7 +389,9 @@ function Players() {
 
         const data: Friend[] = await response.json();
         setFriends(data);
-        if (data.length > 0) {
+        // On phones, start on the friends list instead of silently opening the first chat.
+        const isNarrow = window.matchMedia("(max-width: 900px)").matches;
+        if (data.length > 0 && !isNarrow) {
           setSelectedFriendId((current) => current ?? data[0]._id);
         }
       } catch (error) {
@@ -398,6 +403,16 @@ function Players() {
 
     void loadFriends();
   }, []);
+
+  // Escape goes back to the friends list on narrow screens.
+  useEffect(() => {
+    if (!isMobileChatOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsMobileChatOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isMobileChatOpen]);
 
   const selectedFriend = friends.find((friend) => friend._id === selectedFriendId) ?? null;
 
@@ -858,7 +873,7 @@ function Players() {
         </header>
 
         {activeTab === "friends" ? (
-          <div className="players-content">
+          <div className={`players-content${isMobileChatOpen ? " mobile-chat-open" : ""}`}>
             <aside className="players-friends-panel">
               <div className="players-friends-header">
                 <span>Friends</span>
@@ -883,6 +898,7 @@ function Players() {
                         className={`players-friend-item${isSelected ? " active" : ""}`}
                         onClick={() => {
                           setSelectedFriendId(friend._id);
+                          setIsMobileChatOpen(true);
                           setChatError(null);
                           setReplyingTo(null);
                           setEditingMessageId(null);
@@ -910,6 +926,14 @@ function Players() {
                 <>
                   <div className="players-chat-header">
                     <div className="players-chat-user">
+                      <button
+                        type="button"
+                        className="players-chat-back"
+                        aria-label="Back to friends"
+                        onClick={() => setIsMobileChatOpen(false)}
+                      >
+                        <ArrowLeft aria-hidden="true" />
+                      </button>
                       <div className={`players-friend-avatar ${selectedFriend.status ?? "offline"}`}>
                         {selectedFriend.avatar ? (
                           <img src={selectedFriend.avatar} alt="" />
