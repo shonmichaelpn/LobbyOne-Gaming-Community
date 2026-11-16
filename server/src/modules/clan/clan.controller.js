@@ -2,7 +2,20 @@ import { nanoid } from "nanoid";
 
 import Clan from "./clan.model.js";
 import ClanMember from "../clanMember/clanMember.model.js";
+import User from "../user/user.model.js";
 import { isClanLeader } from "../../utils/clanHelpers.js";
+
+const CLAN_JOIN_COOLDOWN_MS = 3 * 24 * 60 * 60 * 1000;
+
+const getActiveClanJoinCooldown = async (userId) => {
+  const user = await User.findById(userId).select("clanJoinCooldownUntil");
+  if (!user) {
+    throw new Error("Authenticated user no longer exists");
+  }
+
+  const cooldownUntil = user.clanJoinCooldownUntil;
+  return cooldownUntil > new Date() ? cooldownUntil : null;
+};
 
 // Clan creation //
 export const createClan = async (req, res) => {
@@ -92,6 +105,14 @@ export const createClan = async (req, res) => {
       // Normal member of deleted clan
       // Delete only after — first validate the new clan
       oldDeletedMembership = existingMembership;
+    }
+
+    const cooldownUntil = await getActiveClanJoinCooldown(req.user._id);
+    if (cooldownUntil) {
+      return res.status(403).json({
+        message: "Your clan cooldown is active. Please wait before joining or creating another clan.",
+        cooldownUntil,
+      });
     }
 
     // Check clan name
@@ -200,6 +221,41 @@ export const getMyClan = async (req, res) => {
   }
 };
 
+export const getPublicClans = async (req, res) => {
+  try {
+    const clans = await Clan.find({
+      privacy: "public",
+      isDeleted: false,
+    })
+      .select("name tag description icon banner memberLimit")
+      .sort({ name: 1 })
+      .lean();
+
+    const memberCounts = clans.length
+      ? await ClanMember.aggregate([
+          { $match: { clan: { $in: clans.map((clan) => clan._id) } } },
+          { $group: { _id: "$clan", memberCount: { $sum: 1 } } },
+        ])
+      : [];
+    const countsByClanId = new Map(
+      memberCounts.map(({ _id, memberCount }) => [_id.toString(), memberCount])
+    );
+    const joinCooldownUntil = await getActiveClanJoinCooldown(req.user._id);
+
+    res.status(200).json({
+      clans: clans.map((clan) => ({
+        ...clan,
+        memberCount: countsByClanId.get(clan._id.toString()) ?? 0,
+      })),
+      joinCooldownUntil,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 // Get clan by ID //
 export const getClanById = async (req, res) => {
   try {
@@ -256,6 +312,8 @@ export const updateClan = async (req, res) => {
       name,
       tag,
       description,
+      icon,
+      banner,
       privacy,
       memberLimit,
     } = req.body;
@@ -268,6 +326,15 @@ export const updateClan = async (req, res) => {
       return res.status(400).json({
         message: "Member limit must be 20, 50, or 80",
       });
+    }
+
+    if (memberLimit !== undefined) {
+      const currentMemberCount = await ClanMember.countDocuments({ clan: clanId });
+      if (memberLimit < currentMemberCount) {
+        return res.status(400).json({
+          message: "Member limit cannot be lower than the current member count",
+        });
+      }
     }
 
     // Validate privacy
@@ -318,6 +385,14 @@ export const updateClan = async (req, res) => {
 
     if (description !== undefined) {
       clan.description = description;
+    }
+
+    if (icon !== undefined) {
+      clan.icon = icon;
+    }
+
+    if (banner !== undefined) {
+      clan.banner = banner;
     }
 
     if (privacy !== undefined) {
@@ -391,6 +466,14 @@ export const joinClan = async (req, res) => {
       // Normal member of deleted clan
       // Keep membership until new clan is fully validated
       oldDeletedMembership = existingMembership;
+    }
+
+    const cooldownUntil = await getActiveClanJoinCooldown(req.user._id);
+    if (cooldownUntil) {
+      return res.status(403).json({
+        message: "Your clan cooldown is active. Please wait before joining another clan.",
+        cooldownUntil,
+      });
     }
 
     // Find clan user wants to join
@@ -492,12 +575,34 @@ export const leaveClan = async (req, res) => {
       });
     }
 
-    await ClanMember.deleteOne({
-      _id: membership._id,
-    });
+    const cooldownUntil = new Date(Date.now() + CLAN_JOIN_COOLDOWN_MS);
+    const session = await User.startSession();
+    try {
+      await session.withTransaction(async () => {
+        const updateResult = await User.updateOne(
+          { _id: req.user._id },
+          { $set: { clanJoinCooldownUntil: cooldownUntil } },
+          { session }
+        );
+        if (updateResult.matchedCount !== 1) {
+          throw new Error("Authenticated user no longer exists");
+        }
+
+        const deleteResult = await ClanMember.deleteOne(
+          { _id: membership._id },
+          { session }
+        );
+        if (deleteResult.deletedCount !== 1) {
+          throw new Error("Clan membership changed before leaving completed");
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
 
     res.status(200).json({
       message: "Left clan successfully",
+      cooldownUntil,
     });
 
   } catch (error) {
@@ -547,6 +652,7 @@ export const getClanMembers = async (req, res) => {
       members,
       memberCount: members.length,
       memberLimit: clan.memberLimit,
+      userRole: membership.role,
     });
 
   } catch (error) {

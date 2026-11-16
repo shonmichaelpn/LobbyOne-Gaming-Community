@@ -4,6 +4,7 @@ import protect from "../../middleware/protect.js";
 import {
   createClan,
   getMyClan,
+  getPublicClans,
   getClanById,
   updateClan,
   joinClan,
@@ -23,6 +24,7 @@ const router = express.Router();
 router.post("/", protect, createClan);
 router.get("/my", protect, getMyClan);
 router.get("/trash", protect, getTrashClan);
+router.get("/explore", protect, getPublicClans);
 
 router.get("/:clanId", protect, getClanById);
 router.patch("/:clanId", protect, updateClan);

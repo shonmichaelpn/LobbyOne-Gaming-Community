@@ -56,6 +56,11 @@ const userSchema = new mongoose.Schema(
       maxlength: 100,
     },
 
+    clanJoinCooldownUntil: {
+      type: Date,
+      default: null,
+    },
+
     friends: [
       {
         type: mongoose.Schema.Types.ObjectId,

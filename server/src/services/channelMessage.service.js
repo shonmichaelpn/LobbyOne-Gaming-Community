@@ -21,7 +21,9 @@ const validateChannelAccess = async ({ channelId, userId }) => {
   const channel = await Channel.findOne({
     _id: channelId,
     isDeleted: false,
-  }).populate("server");
+  })
+    .select("server type")
+    .lean();
 
   if (!channel) {
     throw new AppError("Channel not found", 404);
@@ -31,16 +33,22 @@ const validateChannelAccess = async ({ channelId, userId }) => {
     throw new AppError("Only text channels support messages", 400);
   }
 
-  const server = channel.server;
-  if (!server || server.isDeleted) {
-    throw new AppError("Server not found", 404);
-  }
+  const server = await Server.findOne({
+    _id: channel.server,
+    isDeleted: false,
+    members: userId,
+  })
+    .select("_id")
+    .lean();
 
-  const isMember = server.members.some(
-    (memberId) => memberId.toString() === userId.toString()
-  );
-
-  if (!isMember) {
+  if (!server) {
+    const serverExists = await Server.exists({
+      _id: channel.server,
+      isDeleted: false,
+    });
+    if (!serverExists) {
+      throw new AppError("Server not found", 404);
+    }
     throw new AppError("You are not a member of this server", 403);
   }
 
