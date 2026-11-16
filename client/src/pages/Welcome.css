@@ -87,37 +87,20 @@
 .welcome-brand {
   display: flex;
   align-items: center;
-
   gap: 10px;
 }
 
 .welcome-brand-mark {
-  width: 32px;
-  height: 32px;
-
-  border-radius: 8px;
-
-  background: linear-gradient(
-    135deg,
-    var(--welcome-primary),
-    var(--welcome-secondary)
-  );
+  width: 36px;
+  height: 36px;
 }
 
 .welcome-brand-text {
-  font-family: "Orbitron", sans-serif;
-
-  font-size: 18px;
-
-  font-weight: 700;
-
-  letter-spacing: 1px;
-
   color: white;
-}
-
-.welcome-brand-text span {
-  color: var(--welcome-secondary);
+  font-family: "Orbitron", sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: 1px;
 }
 
 /* =========================================================
@@ -697,22 +680,9 @@
   color: white;
 }
 
-.welcome-footer-brand span span {
-  color: var(--welcome-secondary);
-}
-
 .welcome-footer-mark {
-  width: 24px;
-  height: 24px;
-
-  border-radius: 6px;
-
-  background:
-    linear-gradient(
-      135deg,
-      var(--welcome-primary),
-      var(--welcome-secondary)
-    );
+  width: 28px;
+  height: 28px;
 }
 
 .welcome-footer-links {

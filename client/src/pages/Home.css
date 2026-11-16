@@ -161,28 +161,16 @@ button:focus-visible {
 }
 
 .home-logo-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--accent-gradient);
-  transition: transform var(--duration-base) var(--ease-spring), box-shadow var(--duration-base) ease, opacity 0.2s ease;
-}
-
-.home-logo:hover .home-logo-mark {
-  transform: scale(1.08) rotate(-4deg);
-  box-shadow: 0 0 18px color-mix(in srgb, var(--theme-primary) 55%, transparent);
+  width: 34px;
+  height: 34px;
 }
 
 .home-logo-text {
   color: var(--text-primary);
   font-family: "Orbitron", sans-serif;
-  font-size: 18px;
+  font-size: 15px;
   font-weight: 800;
-  letter-spacing: 1px;
-}
-
-.home-logo-text span {
-  color: var(--color-secondary);
+  letter-spacing: 0.5px;
 }
 
 .home-sidebar-toggle {
@@ -485,6 +473,18 @@ button:focus-visible {
   background: color-mix(in srgb, var(--theme-bg) 78%, transparent);
   box-shadow: 0 12px 28px rgba(0, 0, 0, 0.15);
   backdrop-filter: blur(18px);
+}
+
+.mobile-page-header {
+  display: none;
+}
+
+.mobile-header-brand {
+  display: none;
+}
+
+.mobile-page-header.show-on-desktop {
+  display: flex;
 }
 
 /* =========================
@@ -1403,6 +1403,10 @@ button:focus-visible {
 
 @media (max-width: 700px) {
 
+  .home-page {
+    padding-top: 56px;
+  }
+
   .home-sidebar {
     display: none;
   }
@@ -1414,6 +1418,39 @@ button:focus-visible {
   .home-topbar {
     margin: 0 -14px 14px;
     padding: 10px 14px;
+  }
+
+  .home-topbar.mobile-page-header {
+    position: fixed;
+    z-index: 100;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 56px;
+    margin: 0;
+    padding: 10px 14px;
+    justify-content: space-between;
+  }
+
+  .mobile-page-header {
+    display: flex;
+  }
+
+  .mobile-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--theme-text);
+    font-family: "Orbitron", sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    text-decoration: none;
+  }
+
+  .mobile-header-brand-logo {
+    width: 30px;
+    height: 30px;
   }
 
   .home-mobile-nav {
@@ -1466,7 +1503,7 @@ button:focus-visible {
 
   .home-mobile-profile-menu {
     position: fixed;
-    z-index: 11;
+    z-index: 110;
     top: 62px;
     right: 14px;
     width: min(210px, calc(100vw - 28px));
@@ -1589,7 +1626,7 @@ button:focus-visible {
 
   /* Featured banner: a slim hero instead of a tall card */
   .home-featured {
-    margin: -14px -14px 14px;
+    margin: 0 -14px 14px;
     padding: 14px 14px 0;
   }
 

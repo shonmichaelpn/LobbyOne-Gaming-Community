@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import BrandLogo from "./BrandLogo";
 import "./Navbar.css";
 
 function Navbar() {
@@ -8,10 +9,8 @@ function Navbar() {
         to="/home"
         className="navbar-logo"
       >
-        <span className="navbar-logo-mark" />
-        <span>
-          LOBBY<span>ONE</span>
-        </span>
+        <BrandLogo className="navbar-logo-mark" />
+        <span className="navbar-logo-name">LobbyOne</span>
       </Link>
 
       <nav className="navbar-links">

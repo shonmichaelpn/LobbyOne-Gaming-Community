@@ -113,14 +113,8 @@
 }
 
 .register-brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--theme-radius-sm);
-  background: var(--theme-gradient);
-}
-
-.register-brand span {
-  color: var(--theme-secondary);
+  width: 34px;
+  height: 34px;
 }
 
 .register-back {

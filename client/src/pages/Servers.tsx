@@ -18,6 +18,7 @@ import {
   Hash,
   Bell,
   Menu,
+  ArrowLeft,
   Palette,
   Reply,
   Trash2,
@@ -29,6 +30,8 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
+import BrandLogo from "@/components/navigation/BrandLogo";
+import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 
 // Home.css owns the shared design tokens, the page shell and the main sidebar,
 // so the sidebar here is guaranteed to match Home.
@@ -234,8 +237,8 @@ function MainSidebar({
     <aside className="home-sidebar">
       <div className="home-logo-row">
         <Link to="/home" className="home-logo">
-          <span className="home-logo-mark" />
-          <span className="home-logo-text">LOBBY<span>ONE</span></span>
+          <BrandLogo className="home-logo-mark" />
+          <span className="home-logo-text">LobbyOne</span>
         </Link>
         <button
           className="home-sidebar-toggle"
@@ -362,6 +365,7 @@ function Servers() {
   const [reloadKey, setReloadKey] = useState(0);
   // Mobile/tablet only: the server + channel list opens as a slide-in drawer.
   const [isPanelOpen, setIsPanelOpen] = useState(false);
+  const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   useEffect(() => {
     if (!isPanelOpen) return;
@@ -859,6 +863,15 @@ function Servers() {
   const textChannels = channels.filter((channel) => channel.type === "text");
   const currentChannelId = selectedChannelId ?? textChannels[0]?._id ?? null;
   const currentChannelName = textChannels.find((channel) => channel._id === currentChannelId)?.name ?? "general";
+  const selectServer = (serverId: string) => {
+    setSelectedServerId(serverId);
+    setMessageSendError(null);
+    setReplyingTo(null);
+    setEditingMessageId(null);
+    setEditDraft("");
+    setDeleteConfirmId(null);
+    setIsMobileChatOpen(false);
+  };
 
   return (
     <div className={`home-page servers-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
@@ -872,7 +885,29 @@ function Servers() {
         onLogout={logout}
       />
 
-      <main className="servers-main-panel">
+      <MobilePageHeader />
+
+      <main className={`servers-main-panel${isMobileChatOpen ? " mobile-chat-open" : ""}`}>
+        <nav className="servers-mobile-rail" aria-label="Joined servers">
+          {servers.map((server) => (
+            <button
+              key={server._id}
+              type="button"
+              className={`servers-mobile-rail-item${selectedServerId === server._id ? " active" : ""}`}
+              aria-label={server.name}
+              aria-current={selectedServerId === server._id ? "page" : undefined}
+              title={server.name}
+              onClick={() => selectServer(server._id)}
+            >
+              {server.icon ? (
+                <img src={server.icon} alt="" />
+              ) : (
+                <span>{(server.name ?? "S").charAt(0).toUpperCase()}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
         {isPanelOpen && (
           <button
             type="button"
@@ -938,6 +973,7 @@ function Servers() {
                       onClick={() => {
                         setSelectedChannelId(channel._id);
                         setIsPanelOpen(false);
+                        setIsMobileChatOpen(true);
                         setMessageSendError(null);
                         setReplyingTo(null);
                         setEditingMessageId(null);
@@ -983,14 +1019,7 @@ function Servers() {
                     key={server._id}
                     type="button"
                     className={`servers-item${selectedServerId === server._id ? " active" : ""}`}
-                    onClick={() => {
-                      setSelectedServerId(server._id);
-                      setMessageSendError(null);
-                      setReplyingTo(null);
-                      setEditingMessageId(null);
-                      setEditDraft("");
-                      setDeleteConfirmId(null);
-                    }}
+                    onClick={() => selectServer(server._id)}
                   >
                     <div className="servers-item-avatar">
                       {server.icon ? <img src={server.icon} alt="" /> : (server.name ?? "S").charAt(0).toUpperCase()}
@@ -1008,6 +1037,14 @@ function Servers() {
 
         <section className="servers-center-panel">
           <header className="servers-center-header">
+            <button
+              type="button"
+              className="servers-mobile-back"
+              aria-label="Back to channels"
+              onClick={() => setIsMobileChatOpen(false)}
+            >
+              <ArrowLeft aria-hidden="true" />
+            </button>
             <button
               type="button"
               className="servers-panel-toggle"

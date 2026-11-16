@@ -105,14 +105,8 @@
 }
 
 .login-brand-mark {
-  width: 26px;
-  height: 26px;
-  border-radius: var(--theme-radius-sm);
-  background: var(--theme-gradient);
-}
-
-.login-brand span {
-  color: var(--theme-secondary);
+  width: 34px;
+  height: 34px;
 }
 
 .login-back {

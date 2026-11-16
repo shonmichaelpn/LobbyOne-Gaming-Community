@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import BrandLogo from "../components/navigation/BrandLogo";
 import "./Welcome.css";
 
 function Welcome() {
@@ -8,11 +9,8 @@ function Welcome() {
       <header className="welcome-header">
         <nav className="welcome-navbar">
           <div className="welcome-brand">
-            <div className="welcome-brand-mark" />
-
-            <span className="welcome-brand-text">
-              LOBBY<span>ONE</span>
-            </span>
+            <BrandLogo className="welcome-brand-mark" />
+            <span className="welcome-brand-text">LobbyOne</span>
           </div>
 
           <div className="welcome-nav-links">
@@ -134,11 +132,8 @@ function Welcome() {
       <footer className="welcome-footer">
         <div className="welcome-footer-inner">
           <div className="welcome-footer-brand">
-            <div className="welcome-footer-mark" />
-
-            <span>
-              LOBBY<span>ONE</span>
-            </span>
+            <BrandLogo className="welcome-footer-mark" />
+            <span>LobbyOne</span>
           </div>
 
           <div className="welcome-footer-links">

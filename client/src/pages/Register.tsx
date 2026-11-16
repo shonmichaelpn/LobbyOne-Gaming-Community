@@ -12,6 +12,7 @@ import {
   User,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import BrandLogo from "../components/navigation/BrandLogo";
 
 import "./Register.css";
 
@@ -86,8 +87,8 @@ const Register = () => {
       {/* Top branding */}
       <header className="register-header">
         <Link to="/" className="register-brand">
-          <span className="register-brand-mark" />
-          LOBBY<span>ONE</span>
+          <BrandLogo className="register-brand-mark" />
+          LobbyOne
         </Link>
 
         <Link to="/" className="register-back">

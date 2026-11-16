@@ -5,6 +5,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
+import BrandLogo from "@/components/navigation/BrandLogo";
+import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 
 import {
   ArrowDown,
@@ -250,8 +252,8 @@ function Sidebar({
     <aside className="home-sidebar">
       <div className="home-logo-row">
         <Link to="/home" className="home-logo">
-          <span className="home-logo-mark" />
-          <span className="home-logo-text">LOBBY<span>ONE</span></span>
+          <BrandLogo className="home-logo-mark" />
+          <span className="home-logo-text">LobbyOne</span>
         </Link>
         <button
           className="home-sidebar-toggle"
@@ -850,6 +852,8 @@ function Players() {
         onSelectTheme={(value) => void selectTheme(value)}
         onLogout={logout}
       />
+
+      <MobilePageHeader />
 
       <main className="players-main">
         <header className="players-topbar">

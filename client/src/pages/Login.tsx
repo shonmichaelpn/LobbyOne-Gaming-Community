@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import BrandLogo from "../components/navigation/BrandLogo";
 
 import "./Login.css";
 
@@ -71,8 +72,8 @@ const Login = () => {
       {/* Top branding */}
       <header className="login-header">
         <Link to="/" className="login-brand">
-          <span className="login-brand-mark" />
-          LOBBY<span>ONE</span>
+          <BrandLogo className="login-brand-mark" />
+          LobbyOne
         </Link>
 
         <Link to="/" className="login-back">

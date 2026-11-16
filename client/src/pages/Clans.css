@@ -1705,6 +1705,33 @@
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
+  .clans-left-sidebar {
+    top: 56px;
+  }
+
+  .clans-clan-header {
+    gap: 10px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+  }
+
+  .clans-clan-avatar {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 17px;
+  }
+
+  .clans-channels-section h4 {
+    margin: 16px 0 8px;
+  }
+
+  .clans-channel {
+    min-height: 40px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+
   .clans-chat-header {
     gap: 10px;
     padding: 12px 14px;
@@ -1715,7 +1742,7 @@
   }
 
   .clans-channel-info h2 {
-    font-size: 16px;
+    font-size: 15px;
   }
 
   .clans-chat-actions {
@@ -1821,6 +1848,11 @@
 
   .clans-members-grid {
     grid-template-columns: 1fr;
+  }
+
+  .clans-member-card-avatar {
+    width: 40px;
+    height: 40px;
   }
 }
 
@@ -2445,6 +2477,17 @@
     min-height: 200px;
     padding: 16px;
   }
+
+  .clans-directory-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+  }
+
+  .clans-directory-avatar svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 @media (max-width: 700px) {
@@ -2470,6 +2513,25 @@
 
   .clans-overview-header h2 {
     font-size: 18px;
+  }
+
+  .clans-overview-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .clans-overview-icon svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .clans-overview-identity h3 {
+    font-size: 16px;
+  }
+
+  .clans-overview-identity span {
+    font-size: 12px;
   }
 
   .clans-overview-banner {
