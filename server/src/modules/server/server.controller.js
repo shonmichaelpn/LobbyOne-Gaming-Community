@@ -12,6 +12,13 @@ export const createServer = async (req, res) => {
       });
     }
 
+    const existingServer = await Server.exists({ owner: req.user._id });
+    if (existingServer) {
+      return res.status(400).json({
+        message: "You can only create one server per account",
+      });
+    }
+
     let inviteCode;
     do {
         inviteCode = nanoid(10);
@@ -340,6 +347,55 @@ export const joinServer = async (req, res) => {
   }
 };
 
+export const joinPublicServer = async (req, res) => {
+  try {
+    const server = await Server.findOne({
+      _id: req.params.serverId,
+      isPublic: true,
+      isDeleted: false,
+    });
+
+    if (!server) {
+      return res.status(404).json({
+        message: "Public server not found",
+      });
+    }
+
+    const banned = await ServerBan.exists({
+      server: server._id,
+      user: req.user._id,
+    });
+
+    if (banned) {
+      return res.status(403).json({
+        message: "You are banned from this server",
+      });
+    }
+
+    const isMember = server.members.some(
+      (member) => member.toString() === req.user._id.toString()
+    );
+
+    if (isMember) {
+      return res.status(400).json({
+        message: "You are already a member of this server",
+      });
+    }
+
+    server.members.push(req.user._id);
+    await server.save();
+
+    res.status(200).json({
+      message: "Joined server successfully",
+      server,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: error.message,
+    });
+  }
+};
+
 // Leave Server //
 export const leaveServer = async (req, res) => {
   try {
@@ -631,6 +687,7 @@ export const exploreServers = async (req, res) => {
     const servers = await Server.find({
       isPublic: true,
       isDeleted: false,
+      members: { $ne: req.user._id },
     })
       .select("name description icon members")
       .limit(30)

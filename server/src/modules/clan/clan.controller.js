@@ -24,6 +24,8 @@ export const createClan = async (req, res) => {
       name,
       tag,
       description,
+      icon,
+      banner,
       memberLimit,
       privacy,
     } = req.body;
@@ -40,6 +42,24 @@ export const createClan = async (req, res) => {
     if (!clanName || !clanTag) {
       return res.status(400).json({
         message: "Clan name and tag cannot be empty",
+      });
+    }
+
+    if (clanName.length > 50) {
+      return res.status(400).json({
+        message: "Clan name cannot exceed 50 characters",
+      });
+    }
+
+    if (clanTag.length > 6) {
+      return res.status(400).json({
+        message: "Clan tag cannot exceed 6 characters",
+      });
+    }
+
+    if (typeof description === "string" && description.length > 300) {
+      return res.status(400).json({
+        message: "Clan description cannot exceed 300 characters",
       });
     }
 
@@ -160,7 +180,9 @@ export const createClan = async (req, res) => {
     const clan = await Clan.create({
       name: clanName,
       tag: clanTag,
-      description,
+      description: typeof description === "string" ? description.trim() : "",
+      icon: typeof icon === "string" ? icon.trim() : "",
+      banner: typeof banner === "string" ? banner.trim() : "",
       leader: req.user._id,
       memberLimit: memberLimit || 20,
       privacy: privacy || "public",

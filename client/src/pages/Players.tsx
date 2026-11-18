@@ -7,9 +7,10 @@ import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
+import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
+import { ChatComposer, ChatJumpButton } from "@/components/chat/ChatComponents";
 
 import {
-  ArrowDown,
   ArrowLeft,
   Check,
   Home as HomeIcon,
@@ -239,7 +240,7 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
-function Sidebar({
+export function Sidebar({
   isCollapsed,
   onToggleCollapse,
   currentTheme,
@@ -327,7 +328,7 @@ function Sidebar({
   );
 }
 
-function MobileNav() {
+export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -843,7 +844,8 @@ function Players() {
 
   return (
     <div className={`home-page players-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <Sidebar
+      <AppSidebar
+        activePage="players"
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
         currentTheme={currentTheme}
@@ -1199,15 +1201,24 @@ function Players() {
                     </div>
 
                     {!isAtBottom && (
-                      <button type="button" className="players-jump-latest" onClick={scrollToLatest}>
-                        <ArrowDown aria-hidden="true" />
-                        {unseenCount > 0 ? `${unseenCount} new ${unseenCount === 1 ? "message" : "messages"}` : "Jump to latest"}
-                      </button>
+                      <ChatJumpButton
+                        className="players-jump-latest"
+                        unseenCount={unseenCount}
+                        onClick={scrollToLatest}
+                      />
                     )}
                   </div>
 
-                  <div className="players-composer">
-                    {(replyingTo || editingMessageId) && (
+                  <ChatComposer
+                    className="players-message-input"
+                    containerClass="players-composer"
+                    wrapperClass="players-input-wrapper"
+                    inputClass="players-message-input"
+                    sendClass="players-send-button"
+                    errorClass="players-send-error"
+                    hintClass="players-composer-hint"
+                    context={
+                      (replyingTo || editingMessageId) && (
                       <div className="players-composer-context">
                         <div>
                           <strong>{editingMessageId ? "Editing message" : "Replying to message"}</strong>
@@ -1224,46 +1235,24 @@ function Players() {
                           <X aria-hidden="true" />
                         </button>
                       </div>
-                    )}
-                    {chatError && (
-                      <p className="players-send-error" role="alert">
-                        {chatError}
-                      </p>
-                    )}
-                    <div className="players-input-wrapper">
-                      <textarea
-                        ref={inputRef}
-                        rows={1}
-                        className="players-message-input"
-                        value={editingMessageId ? editDraft : draft}
-                        placeholder={`Message ${friendName}`}
-                        aria-label={`Message ${friendName}`}
-                        onChange={(event) => {
-                          if (editingMessageId) setEditDraft(event.target.value);
-                          else setDraft(event.target.value);
-                          if (chatError) setChatError(null);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                            event.preventDefault();
-                            sendMessage();
-                          }
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="players-send-button"
-                        onClick={sendMessage}
-                        aria-label={editingMessageId ? "Save message edit" : "Send direct message"}
-                        disabled={editingMessageId ? !editDraft.trim() || isSavingMessage : !draft.trim()}
-                      >
-                        {editingMessageId ? <Check aria-hidden="true" /> : <SendHorizonal aria-hidden="true" />}
-                      </button>
-                    </div>
-                    {!editingMessageId && draft.length > 0 && (
-                      <p className="players-composer-hint">Enter to send · Shift+Enter for a new line</p>
-                    )}
-                  </div>
+                      )
+                    }
+                    error={chatError}
+                    value={editingMessageId ? editDraft : draft}
+                    placeholder={`Message ${friendName}`}
+                    ariaLabel={`Message ${friendName}`}
+                    sendLabel={editingMessageId ? "Save message edit" : "Send direct message"}
+                    disabled={editingMessageId ? !editDraft.trim() || isSavingMessage : !draft.trim()}
+                    hint={!editingMessageId && draft.length > 0 ? "Enter to send · Shift+Enter for a new line" : undefined}
+                    sendIcon={editingMessageId ? <Check aria-hidden="true" /> : <SendHorizonal aria-hidden="true" />}
+                    inputRef={inputRef}
+                    onChange={(value) => {
+                      if (editingMessageId) setEditDraft(value);
+                      else setDraft(value);
+                      if (chatError) setChatError(null);
+                    }}
+                    onSend={sendMessage}
+                  />
                 </>
               ) : (
                 <div className="players-empty-chat">Select a friend to start a DM.</div>
@@ -1279,7 +1268,7 @@ function Players() {
         )}
       </main>
 
-      <MobileNav />
+      <AppMobileNav activePage="players" />
     </div>
   );
 }

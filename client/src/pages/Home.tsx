@@ -23,6 +23,7 @@ import {
   Users,
 } from "lucide-react";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
+import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
 import "./Home.css";
 
 // ---------------------------------------------------------------------------
@@ -92,7 +93,7 @@ const THEMES: ThemeOption[] = [
 ];
 
 const QUICK_ACTIONS: QuickAction[] = [
-  { to: "/servers", icon: Search, title: "Find a Server", description: "Discover servers and start playing." },
+  { to: "/servers/explore", icon: Search, title: "Find a Server", description: "Discover servers and start playing." },
   { to: "/players", icon: Users, title: "Find Players", description: "Meet players and build your squad." },
   { to: "/clans", icon: Shield, title: "Explore Clans", description: "Find a clan that matches your style." },
 ];
@@ -146,7 +147,7 @@ interface SidebarProps {
   onLogout: () => void;
 }
 
-function Sidebar({
+export function Sidebar({
   isCollapsed,
   onToggleCollapse,
   currentTheme,
@@ -281,7 +282,7 @@ function FeaturedGamesCarousel() {
           <span className="home-featured-badge">{activeGame.category}</span>
           <h1>{activeGame.name}</h1>
           <p>{activeGame.description}</p>
-          <Link className="home-featured-cta" to="/servers">
+          <Link className="home-featured-cta" to="/servers/explore">
             Find a server <span aria-hidden="true">→</span>
           </Link>
         </div>
@@ -431,7 +432,10 @@ function MyServersPanel({
           ))}
         </div>
       ) : (
-        <p className="home-panel-empty">You haven’t joined any servers yet.</p>
+        <div className="home-panel-empty">
+          <p>You haven’t joined any servers yet.</p>
+          <Link to="/servers/explore">Explore servers</Link>
+        </div>
       )}
     </div>
   );
@@ -521,7 +525,7 @@ function DashboardGrid({
 // Mobile nav
 // ---------------------------------------------------------------------------
 
-function MobileNav() {
+export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
       {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -598,7 +602,8 @@ function Home() {
 
   return (
     <div className={`home-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <Sidebar
+      <AppSidebar
+        activePage="home"
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
         currentTheme={currentTheme}
@@ -623,7 +628,7 @@ function Home() {
         <DashboardGrid friends={friends} servers={servers} friendError={friendError} serverError={serverError} />
       </main>
 
-      <MobileNav />
+      <AppMobileNav activePage="home" />
     </div>
   );
 }

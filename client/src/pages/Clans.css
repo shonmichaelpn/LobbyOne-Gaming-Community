@@ -2177,11 +2177,7 @@
 .clans-empty-card {
   width: min(100%, 560px);
   padding: clamp(28px, 6vw, 56px);
-  border: 1px solid var(--border-soft);
-  border-radius: 20px;
-  background: color-mix(in srgb, var(--theme-surface) 82%, transparent);
   text-align: center;
-  box-shadow: 0 24px 70px color-mix(in srgb, var(--theme-bg-secondary) 40%, transparent);
 }
 
 .clans-empty-icon {
@@ -2242,6 +2238,104 @@
 .clans-directory-card-footer button:hover:not(:disabled) {
   filter: brightness(1.1);
   transform: translateY(-1px);
+}
+
+.clans-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.clans-empty-actions .clans-empty-explore-button,
+.clans-create-toggle {
+  min-height: 42px;
+  margin-top: 0;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent-gradient);
+  color: var(--theme-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.clans-create-toggle {
+  border: 1px solid var(--border-soft);
+  background: color-mix(in srgb, var(--theme-surface) 86%, transparent);
+  color: var(--text-primary);
+}
+
+.clans-create-form {
+  display: grid;
+  gap: 14px;
+  margin-top: 24px;
+  text-align: left;
+}
+
+.clans-create-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--text-label);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.clans-create-form label span {
+  color: var(--text-dim);
+  font-weight: 400;
+}
+
+.clans-create-form input,
+.clans-create-form textarea,
+.clans-create-form select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: 9px;
+  background: color-mix(in srgb, var(--theme-bg) 55%, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-weight: 400;
+}
+
+.clans-create-form textarea {
+  min-height: 88px;
+  resize: vertical;
+}
+
+.clans-create-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.clans-create-form input:focus,
+.clans-create-form textarea:focus,
+.clans-create-form select:focus {
+  border-color: var(--theme-primary);
+  outline: 2px solid color-mix(in srgb, var(--theme-primary) 22%, transparent);
+}
+
+.clans-create-form .clans-empty-explore-button {
+  justify-self: start;
+  margin-top: 0;
+}
+
+.clans-create-form button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.clans-create-form-error {
+  margin: 0;
+  color: var(--theme-danger);
+  font-size: 13px;
 }
 
 .clans-explore-page {
@@ -2563,5 +2657,9 @@
 
   .clans-empty-page {
     padding: 20px;
+  }
+
+  .clans-create-form-grid {
+    grid-template-columns: 1fr;
   }
 }

@@ -7,12 +7,13 @@ import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
+import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
+import { ChatComposer, ChatJumpButton, ChatReplyBar } from "@/components/chat/ChatComponents";
 
 import {
   Home as HomeIcon,
   LogOut,
   Palette,
-  ArrowDown,
   Pencil,
   Reply as ReplyIcon,
   Trash2,
@@ -25,7 +26,6 @@ import {
   Users,
   MessageSquare,
   Hash,
-  Send,
   MoreVertical,
   Menu,
   ChevronLeft,
@@ -279,7 +279,7 @@ interface MainSidebarProps {
 }
 
 // Identical markup to Home's sidebar (uses the shared home-* classes).
-function MainSidebar({
+export function MainSidebar({
   isCollapsed,
   onToggleCollapse,
   currentTheme,
@@ -378,7 +378,7 @@ function ThemeControl({ currentTheme, isOpen, onToggle, onSelect }: ThemeControl
   );
 }
 
-function MobileNav() {
+export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
       {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
@@ -1218,66 +1218,50 @@ function ChatArea({ onOpenPanel }: { onOpenPanel: () => void }) {
         </div>
 
         {!isAtBottom && (
-          <button type="button" className="clans-jump-latest" onClick={() => scrollToBottom("smooth")}>
-            <ArrowDown aria-hidden="true" />
-            {unseenCount > 0 ? `${unseenCount} new ${unseenCount === 1 ? "message" : "messages"}` : "Jump to latest"}
-          </button>
+          <ChatJumpButton
+            className="clans-jump-latest"
+            unseenCount={unseenCount}
+            onClick={() => scrollToBottom("smooth")}
+          />
         )}
       </div>
 
       {replyingToMessage && (
-        <div className="clans-replying-indicator">
-          <div className="clans-replying-content">
-            <strong>Replying to {replyingToMessage.sender.displayName}</strong>
-            <p>{replyingToMessage.content}</p>
-          </div>
-          <button type="button" onClick={() => setReplyingToMessage(null)} className="clans-cancel-reply" aria-label="Cancel reply">
-            <X aria-hidden="true" />
-          </button>
-        </div>
+        <ChatReplyBar
+          className="clans-replying-indicator"
+          contentClass="clans-replying-content"
+          cancelClass="clans-cancel-reply"
+          title={`Replying to ${replyingToMessage.sender.displayName}`}
+          content={replyingToMessage.content}
+          onCancel={() => setReplyingToMessage(null)}
+        />
       )}
 
-      <div className="clans-message-input-container">
-        {sendError && (
-          <p className="clans-send-error" role="alert">
-            {sendError}
-          </p>
-        )}
-        <div className="clans-input-wrapper">
-          <textarea
-            id="clan-message-input"
-            ref={inputRef}
-            rows={1}
-            className="clans-message-input"
-            placeholder={replyingToMessage ? "Type your reply..." : "Message #general"}
-            value={messageInput}
-            aria-label="Message #general"
-            onChange={(e) => {
-              setMessageInput(e.target.value);
-              if (sendError) setSendError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                handleSendMessage();
-              }
-              if (e.key === "Escape" && replyingToMessage) setReplyingToMessage(null);
-            }}
-          />
-          <button
-            type="button"
-            className="clans-send-button"
-            onClick={handleSendMessage}
-            disabled={!messageInput.trim()}
-            aria-label="Send message"
-          >
-            <Send aria-hidden="true" />
-          </button>
-        </div>
-        {messageInput.length > 0 && (
-          <p className="clans-composer-hint">Enter to send · Shift+Enter for a new line</p>
-        )}
-      </div>
+      <ChatComposer
+        className="clans-message-input"
+        containerClass="clans-message-input-container"
+        wrapperClass="clans-input-wrapper"
+        inputClass="clans-message-input"
+        sendClass="clans-send-button"
+        errorClass="clans-send-error"
+        hintClass="clans-composer-hint"
+        error={sendError}
+        value={messageInput}
+        placeholder={replyingToMessage ? "Type your reply..." : "Message #general"}
+        ariaLabel="Message #general"
+        sendLabel="Send message"
+        disabled={!messageInput.trim()}
+        hint={messageInput.length > 0 ? "Enter to send · Shift+Enter for a new line" : undefined}
+        inputRef={inputRef}
+        onChange={(value) => {
+          setMessageInput(value);
+          if (sendError) setSendError(null);
+        }}
+        onSend={handleSendMessage}
+        onEscape={() => {
+          if (replyingToMessage) setReplyingToMessage(null);
+        }}
+      />
     </main>
   );
 }
@@ -2162,13 +2146,23 @@ function ClansRightSidebar({ isCollapsed, onToggle }: ClansRightSidebarProps) {
 
 function Clans() {
   const { logout } = useAuth();
-  const { clan, isLoading: isClanLoading } = useClan();
+  const { clan, isLoading: isClanLoading, refreshClan } = useClan();
   const { theme, setTheme } = useTheme();
 
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMembersSidebarCollapsed, setIsMembersSidebarCollapsed] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<ClanSection>("chat");
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [clanName, setClanName] = useState("");
+  const [clanTag, setClanTag] = useState("");
+  const [clanDescription, setClanDescription] = useState("");
+  const [clanIcon, setClanIcon] = useState("");
+  const [clanBanner, setClanBanner] = useState("");
+  const [clanPrivacy, setClanPrivacy] = useState<"public" | "private">("public");
+  const [clanMemberLimit, setClanMemberLimit] = useState(20);
+  const [isCreatingClan, setIsCreatingClan] = useState(false);
+  const [createClanError, setCreateClanError] = useState<string | null>(null);
   // Mobile/tablet only: the clan menu (sections + channels) opens as a slide-in drawer.
   const [isPanelOpen, setIsPanelOpen] = useState(false);
 
@@ -2188,9 +2182,44 @@ function Clans() {
     setIsThemeMenuOpen(false);
   };
 
+  const handleCreateClan = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsCreatingClan(true);
+    setCreateClanError(null);
+
+    try {
+      const response = await fetch("/api/clans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: clanName.trim(),
+          tag: clanTag.trim().toUpperCase(),
+          description: clanDescription.trim(),
+          icon: clanIcon.trim(),
+          banner: clanBanner.trim(),
+          privacy: clanPrivacy,
+          memberLimit: clanMemberLimit,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to create clan");
+      }
+
+      await refreshClan();
+    } catch (error) {
+      console.error("Failed to create clan:", error);
+      setCreateClanError(error instanceof Error ? error.message : "Failed to create clan");
+    } finally {
+      setIsCreatingClan(false);
+    }
+  };
+
   return (
     <div className={`home-page clans-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <MainSidebar
+      <AppSidebar
+        activePage="clans"
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
         currentTheme={currentTheme}
@@ -2249,14 +2278,109 @@ function Clans() {
             <p>
               You’re not part of a clan yet. Join one to meet teammates, chat, and plan your next game.
             </p>
-            <Link to="/clans/explore" className="clans-empty-explore-button">
-              Explore clans
-            </Link>
+            <div className="clans-empty-actions">
+              <Link to="/clans/explore" className="clans-empty-explore-button">
+                Explore clans
+              </Link>
+              <button
+                type="button"
+                className="clans-create-toggle"
+                aria-expanded={isCreateFormOpen}
+                aria-controls="clans-create-form"
+                onClick={() => {
+                  setIsCreateFormOpen((open) => !open);
+                  setCreateClanError(null);
+                }}
+              >
+                {isCreateFormOpen ? "Cancel" : "Create a clan"}
+              </button>
+            </div>
+            {isCreateFormOpen && (
+              <form id="clans-create-form" className="clans-create-form" onSubmit={(event) => void handleCreateClan(event)}>
+                <label>
+                  Clan name
+                  <input
+                    type="text"
+                    value={clanName}
+                    onChange={(event) => setClanName(event.target.value)}
+                    placeholder="My Awesome Clan"
+                    maxLength={50}
+                    required
+                  />
+                </label>
+                <label>
+                  Clan tag
+                  <input
+                    type="text"
+                    value={clanTag}
+                    onChange={(event) => setClanTag(event.target.value.toUpperCase())}
+                    placeholder="MAW"
+                    maxLength={6}
+                    required
+                  />
+                </label>
+                <label>
+                  Description <span>(optional)</span>
+                  <textarea
+                    value={clanDescription}
+                    onChange={(event) => setClanDescription(event.target.value)}
+                    placeholder="Tell players what your clan is about"
+                    maxLength={300}
+                    rows={3}
+                  />
+                </label>
+                <div className="clans-create-form-grid">
+                  <label>
+                    Icon image URL <span>(optional)</span>
+                    <input
+                      type="url"
+                      value={clanIcon}
+                      onChange={(event) => setClanIcon(event.target.value)}
+                      placeholder="https://example.com/icon.png"
+                    />
+                  </label>
+                  <label>
+                    Banner image URL <span>(optional)</span>
+                    <input
+                      type="url"
+                      value={clanBanner}
+                      onChange={(event) => setClanBanner(event.target.value)}
+                      placeholder="https://example.com/banner.png"
+                    />
+                  </label>
+                  <label>
+                    Visibility
+                    <select
+                      value={clanPrivacy}
+                      onChange={(event) => setClanPrivacy(event.target.value as "public" | "private")}
+                    >
+                      <option value="public">Public - visible to everyone</option>
+                      <option value="private">Private - invite only</option>
+                    </select>
+                  </label>
+                  <label>
+                    Member limit
+                    <select
+                      value={clanMemberLimit}
+                      onChange={(event) => setClanMemberLimit(Number(event.target.value))}
+                    >
+                      <option value={20}>20 members</option>
+                      <option value={50}>50 members</option>
+                      <option value={80}>80 members</option>
+                    </select>
+                  </label>
+                </div>
+                {createClanError && <p className="clans-create-form-error" role="alert">{createClanError}</p>}
+                <button type="submit" className="clans-empty-explore-button" disabled={isCreatingClan}>
+                  {isCreatingClan ? "Creating..." : "Create clan"}
+                </button>
+              </form>
+            )}
           </section>
         </main>
       )}
 
-      <MobileNav />
+      <AppMobileNav activePage="clans" />
     </div>
   );
 }
@@ -2327,7 +2451,7 @@ export function ExploreClans() {
     setJoiningClanId(clanId);
     setJoinError(null);
 
-    try {
+    try { 
       const response = await fetch(`/api/clans/${clanId}/join`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -2352,7 +2476,8 @@ export function ExploreClans() {
 
   return (
     <div className={`home-page clans-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <MainSidebar
+      <AppSidebar
+        activePage="clans"
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
         currentTheme={currentTheme}
@@ -2450,7 +2575,7 @@ export function ExploreClans() {
         {joinError && <p className="clans-directory-error" role="alert">{joinError}</p>}
       </main>
 
-      <MobileNav />
+      <AppMobileNav activePage="clans" />
     </div>
   );
 }

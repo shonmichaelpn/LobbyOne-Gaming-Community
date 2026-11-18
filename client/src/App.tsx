@@ -6,7 +6,7 @@ import Register from "./pages/Register";
 import Home from "./pages/Home";
 import Clans, { ExploreClans } from "./pages/Clans";
 import Players from "./pages/Players";
-import Servers from "./pages/Servers";
+import Servers, { ExploreServers } from "./pages/Servers";
 
 import ProtectedRoute from "./components/auth/ProtectedRoute";
 
@@ -25,6 +25,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/home" element={<Home />} />
           <Route path="/servers" element={<Servers />} />
+          <Route path="/servers/explore" element={<ExploreServers />} />
           <Route path="/clans" element={<Clans />} />
           <Route path="/clans/explore" element={<ExploreClans />} />
           <Route path="/players" element={<Players />} />

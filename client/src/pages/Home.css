@@ -1161,6 +1161,20 @@ button:focus-visible {
   font-size: 13px;
 }
 
+.home-panel-empty p {
+  margin: 0 0 8px;
+}
+
+.home-panel-empty a {
+  color: var(--color-secondary);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.home-panel-empty a:hover {
+  text-decoration: underline;
+}
+
 .home-online-dot {
   width: 8px;
   height: 8px;

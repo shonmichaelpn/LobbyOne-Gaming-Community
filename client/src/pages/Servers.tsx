@@ -1,6 +1,6 @@
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
 import type { CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   Home as HomeIcon,
   Check,
@@ -19,11 +19,11 @@ import {
   Bell,
   Menu,
   ArrowLeft,
+  ArrowRight,
   Palette,
   Reply,
   Trash2,
   Volume2,
-  ArrowDown,
   X,
 } from "lucide-react";
 
@@ -32,6 +32,8 @@ import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
+import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
+import { ChatComposer, ChatJumpButton } from "@/components/chat/ChatComponents";
 
 // Home.css owns the shared design tokens, the page shell and the main sidebar,
 // so the sidebar here is guaranteed to match Home.
@@ -224,7 +226,7 @@ interface MainSidebarProps {
   onLogout: () => void;
 }
 
-function MainSidebar({
+export function MainSidebar({
   isCollapsed,
   onToggleCollapse,
   currentTheme,
@@ -233,6 +235,8 @@ function MainSidebar({
   onSelectTheme,
   onLogout,
 }: MainSidebarProps) {
+  const { pathname } = useLocation();
+
   return (
     <aside className="home-sidebar">
       <div className="home-logo-row">
@@ -252,7 +256,11 @@ function MainSidebar({
 
       <nav className="home-navigation">
         {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} className={`home-nav-link${to === "/servers" ? " active" : ""}`}>
+          <Link
+            key={to}
+            to={to}
+            className={`home-nav-link${pathname === to || (to === "/servers" && pathname.startsWith("/servers/")) ? " active" : ""}`}
+          >
             <Icon aria-hidden="true" />
             <span className="home-nav-label">{label}</span>
           </Link>
@@ -312,11 +320,17 @@ function MainSidebar({
   );
 }
 
-function MobileNav() {
+export function MobileNav() {
+  const { pathname } = useLocation();
+
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
       {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <Link key={to} to={to} className={to === "/servers" ? "active" : undefined}>
+        <Link
+          key={to}
+          to={to}
+          className={pathname === to || (to === "/servers" && pathname.startsWith("/servers/")) ? "active" : undefined}
+        >
           <Icon aria-hidden="true" />
           <span>{label}</span>
         </Link>
@@ -340,6 +354,8 @@ function Servers() {
   const [servers, setServers] = useState<ServerItem[]>([]);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerItem | null>(null);
+  const [serverLoadError, setServerLoadError] = useState<string | null>(null);
+  const [serverReloadKey, setServerReloadKey] = useState(0);
   const [channels, setChannels] = useState<ServerChannel[]>([]);
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [serverMessages, setServerMessages] = useState<ServerChatMessage[]>([]);
@@ -438,30 +454,40 @@ function Servers() {
   const currentTheme = THEME_OPTIONS.find(({ value }) => value === theme) ?? THEME_OPTIONS[0];
 
   useEffect(() => {
+    const controller = new AbortController();
+
     const loadMyServers = async () => {
       try {
         const response = await fetch("/api/servers", {
           credentials: "include",
+          signal: controller.signal,
         });
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
 
         if (!response.ok) {
-          throw new Error(data.message ?? "Failed to fetch servers");
+          throw new Error(data?.message ?? "Failed to fetch servers");
+        }
+        if (!Array.isArray(data)) {
+          throw new Error("Unexpected servers response");
         }
 
         setServers(data);
+        setServerLoadError(null);
         if (data.length > 0) {
           setSelectedServerId((current) => current ?? data[0]._id);
         }
       } catch (error) {
+        if (controller.signal.aborted) return;
         console.error("Failed to load servers:", error);
+        setServerLoadError(error instanceof Error ? error.message : "Failed to load servers");
       } finally {
-        setIsLoading(false);
+        if (!controller.signal.aborted) setIsLoading(false);
       }
     };
 
     void loadMyServers();
-  }, []);
+    return () => controller.abort();
+  }, [serverReloadKey]);
 
   useEffect(() => {
     if (!selectedServerId) return;
@@ -875,7 +901,8 @@ function Servers() {
 
   return (
     <div className={`home-page servers-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <MainSidebar
+      <AppSidebar
+        activePage="servers"
         isCollapsed={isSidebarCollapsed}
         onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
         currentTheme={currentTheme}
@@ -887,8 +914,8 @@ function Servers() {
 
       <MobilePageHeader />
 
-      <main className={`servers-main-panel${isMobileChatOpen ? " mobile-chat-open" : ""}`}>
-        <nav className="servers-mobile-rail" aria-label="Joined servers">
+      <main className={`servers-main-panel${isMobileChatOpen ? " mobile-chat-open" : ""}${!isLoading && servers.length === 0 ? " empty-servers" : ""}`}>
+        {servers.length > 0 && <nav className="servers-mobile-rail" aria-label="Joined servers">
           {servers.map((server) => (
             <button
               key={server._id}
@@ -906,7 +933,7 @@ function Servers() {
               )}
             </button>
           ))}
-        </nav>
+        </nav>}
 
         {isPanelOpen && (
           <button
@@ -924,8 +951,14 @@ function Servers() {
                 {selectedServer?.icon ? <img src={selectedServer.icon} alt="" /> : (selectedServer?.name ?? "S").charAt(0).toUpperCase()}
               </div>
               <div className="servers-server-title-block">
-                <h3>{selectedServer?.name ?? "Server"}</h3>
-                <span>{selectedServer ? `${selectedServer.memberCount ?? 0} members` : "Loading..."}</span>
+                <h3>{selectedServer?.name ?? (!isLoading && servers.length === 0 ? "Explore servers" : "Server")}</h3>
+                <span>
+                  {selectedServer
+                    ? `${selectedServer.memberCount ?? 0} members`
+                    : !isLoading && servers.length === 0
+                      ? "Join a community to get started"
+                      : "Loading..."}
+                </span>
               </div>
             </div>
             <button
@@ -938,21 +971,23 @@ function Servers() {
             </button>
           </div>
 
-          <div className="servers-content-nav">
-            {LEFT_NAV_ITEMS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`servers-content-nav-item${activeSection === item.id ? " active" : ""}`}
-                onClick={() => setActiveSection(item.id)}
-              >
-                <item.icon aria-hidden="true" />
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </div>
+          {servers.length > 0 && (
+            <div className="servers-content-nav">
+              {LEFT_NAV_ITEMS.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`servers-content-nav-item${activeSection === item.id ? " active" : ""}`}
+                  onClick={() => setActiveSection(item.id)}
+                >
+                  <item.icon aria-hidden="true" />
+                  <span>{item.label}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
-          <section className="servers-channels-section" aria-label="Server channels">
+          {servers.length > 0 && <section className="servers-channels-section" aria-label="Server channels">
             {textChannels.length === 0 ? (
               <div className="servers-channel-group">
                 <div className="servers-channels-heading">TEXT CHANNELS</div>
@@ -1001,18 +1036,24 @@ function Servers() {
                 </div>
               </div>
             )}
-          </section>
+          </section>}
 
           <div className="servers-list-section">
             <div className="servers-list-header">
               <span>Servers</span>
-              <strong>{servers.length}</strong>
+              <div className="servers-list-header-actions">
+                <strong>{servers.length}</strong>
+                <Link to="/servers/explore">Explore</Link>
+              </div>
             </div>
             <div className="servers-list">
               {isLoading ? (
                 <div className="servers-empty-state">Loading servers...</div>
               ) : servers.length === 0 ? (
-                <div className="servers-empty-state">No servers joined</div>
+                <div className="servers-empty-state">
+                  No servers joined.
+                  <Link to="/servers/explore">Explore servers</Link>
+                </div>
               ) : (
                 servers.map((server) => (
                   <button
@@ -1036,6 +1077,33 @@ function Servers() {
         </aside>
 
         <section className="servers-center-panel">
+          {!isLoading && serverLoadError ? (
+            <div className="servers-empty-page" role="alert">
+              <h2>Couldn’t load your servers</h2>
+              <p>{serverLoadError}</p>
+              <button
+                type="button"
+                className="servers-explore-button"
+                onClick={() => {
+                  setIsLoading(true);
+                  setServerLoadError(null);
+                  setServerReloadKey((key) => key + 1);
+                }}
+              >
+                Try again
+              </button>
+            </div>
+          ) : !isLoading && servers.length === 0 ? (
+            <div className="servers-empty-page">
+              <div className="servers-empty-icon"><Server aria-hidden="true" /></div>
+              <h2>You haven’t joined a server yet</h2>
+              <p>Explore public gaming communities and find your people.</p>
+              <Link to="/servers/explore" className="servers-explore-button">
+                Explore servers <ArrowRight aria-hidden="true" />
+              </Link>
+            </div>
+          ) : (
+            <>
           <header className="servers-center-header">
             <button
               type="button"
@@ -1251,15 +1319,24 @@ function Servers() {
             </div>
 
             {!isAtBottom && (
-              <button type="button" className="servers-jump-latest" onClick={scrollToLatest}>
-                <ArrowDown aria-hidden="true" />
-                {unseenCount > 0 ? `${unseenCount} new ${unseenCount === 1 ? "message" : "messages"}` : "Jump to latest"}
-              </button>
+              <ChatJumpButton
+                className="servers-jump-latest"
+                unseenCount={unseenCount}
+                onClick={scrollToLatest}
+              />
             )}
           </div>
 
-          <div className="servers-composer">
-            {(replyingTo || editingMessageId) && (
+          <ChatComposer
+            className="servers-message-input"
+            containerClass="servers-composer"
+            wrapperClass="servers-input-wrapper"
+            inputClass="servers-message-input"
+            sendClass="servers-send-button"
+            errorClass="servers-send-error"
+            hintClass="servers-composer-hint"
+            context={
+              (replyingTo || editingMessageId) && (
               <div className="servers-composer-context">
                 <div>
                   <strong>{editingMessageId ? "Editing message" : `Replying to ${replyingTo?.user.displayName ?? "message"}`}</strong>
@@ -1280,49 +1357,29 @@ function Servers() {
                   <X aria-hidden="true" />
                 </button>
               </div>
-            )}
-            {messageSendError && (
-              <p className="servers-send-error" role="alert">
-                {messageSendError}
-              </p>
-            )}
-            <div className="servers-input-wrapper">
-              <textarea
-                ref={inputRef}
-                rows={1}
-                className="servers-message-input"
-                value={editingMessageId ? editDraft : serverMessageInput}
-                placeholder={selectedServer ? `Message #${currentChannelName}` : "Message #general"}
-                aria-label={`Message #${currentChannelName}`}
-                onChange={(event) => {
-                  if (editingMessageId) setEditDraft(event.target.value);
-                  else setServerMessageInput(event.target.value);
-                  if (messageSendError) setMessageSendError(null);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    handleSendServerMessage();
-                  }
-                }}
-              />
-              <button
-                type="button"
-                className="servers-send-button"
-                aria-label={editingMessageId ? "Save message edit" : "Send message"}
-                onClick={handleSendServerMessage}
-                disabled={editingMessageId ? !editDraft.trim() || isSavingMessage : !serverMessageInput.trim()}
-              >
-                {editingMessageId ? <Check aria-hidden="true" /> : <Send aria-hidden="true" />}
-              </button>
-            </div>
-            {!editingMessageId && serverMessageInput.length > 0 && (
-              <p className="servers-composer-hint">Enter to send · Shift+Enter for a new line</p>
-            )}
-          </div>
+              )
+            }
+            error={messageSendError}
+            value={editingMessageId ? editDraft : serverMessageInput}
+            placeholder={selectedServer ? `Message #${currentChannelName}` : "Message #general"}
+            ariaLabel={`Message #${currentChannelName}`}
+            sendLabel={editingMessageId ? "Save message edit" : "Send message"}
+            disabled={editingMessageId ? !editDraft.trim() || isSavingMessage : !serverMessageInput.trim()}
+            hint={!editingMessageId && serverMessageInput.length > 0 ? "Enter to send · Shift+Enter for a new line" : undefined}
+            sendIcon={editingMessageId ? <Check aria-hidden="true" /> : <Send aria-hidden="true" />}
+            inputRef={inputRef}
+            onChange={(value) => {
+              if (editingMessageId) setEditDraft(value);
+              else setServerMessageInput(value);
+              if (messageSendError) setMessageSendError(null);
+            }}
+            onSend={handleSendServerMessage}
+          />
+            </>
+          )}
         </section>
 
-        <aside className="servers-right-panel">
+        {servers.length > 0 && <aside className="servers-right-panel">
           <div className="servers-right-header">
             <div className="servers-user-status">
               <Users aria-hidden="true" />
@@ -1347,12 +1404,278 @@ function Servers() {
               );
             })}
           </div>
-        </aside>
+        </aside>}
       </main>
 
-      <MobileNav />
+      <AppMobileNav activePage="servers" />
     </div>
   );
 }
 
 export default Servers;
+
+export function ExploreServers() {
+  const { logout, user } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const navigate = useNavigate();
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+  const [servers, setServers] = useState<ServerItem[]>([]);
+  const [hasCreatedServer, setHasCreatedServer] = useState(false);
+  const [search, setSearch] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [joinError, setJoinError] = useState<string | null>(null);
+  const [joiningServerId, setJoiningServerId] = useState<string | null>(null);
+  const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
+  const [serverName, setServerName] = useState("");
+  const [serverDescription, setServerDescription] = useState("");
+  const [isPublic, setIsPublic] = useState(true);
+  const [isCreatingServer, setIsCreatingServer] = useState(false);
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    const loadServers = async () => {
+      try {
+        const [publicResponse, joinedResponse, trashResponse] = await Promise.all([
+          fetch("/api/servers/explore", { credentials: "include", signal: controller.signal }),
+          fetch("/api/servers", { credentials: "include", signal: controller.signal }),
+          fetch("/api/servers/trash", { credentials: "include", signal: controller.signal }),
+        ]);
+        const [data, joinedData, trashData] = await Promise.all([
+          publicResponse.json().catch(() => null),
+          joinedResponse.json().catch(() => null),
+          trashResponse.json().catch(() => null),
+        ]);
+        if (!publicResponse.ok) {
+          throw new Error(data?.message ?? "Failed to load public servers");
+        }
+        if (!joinedResponse.ok) {
+          throw new Error(joinedData?.message ?? "Failed to load your servers");
+        }
+        if (!trashResponse.ok) {
+          throw new Error(trashData?.message ?? "Failed to check your created servers");
+        }
+        if (!Array.isArray(data) || !Array.isArray(joinedData) || !Array.isArray(trashData?.servers)) {
+          throw new Error("Unexpected public servers response");
+        }
+
+        setServers(data);
+        setHasCreatedServer(
+          [...joinedData, ...trashData.servers].some((server: ServerItem) => String(server.owner) === user?.id)
+        );
+        setLoadError(null);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        console.error("Failed to load public servers:", error);
+        setLoadError(error instanceof Error ? error.message : "Failed to load public servers");
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false);
+      }
+    };
+
+    void loadServers();
+    return () => controller.abort();
+  }, [user?.id]);
+
+  const currentTheme = THEME_OPTIONS.find(({ value }) => value === theme) ?? THEME_OPTIONS[0];
+  const query = search.trim().toLowerCase();
+  const filteredServers = servers.filter((server) =>
+    `${server.name} ${server.description ?? ""}`.toLowerCase().includes(query)
+  );
+
+  const handleSelectTheme = (value: ThemeValue) => {
+    void setTheme(value);
+    setIsThemeMenuOpen(false);
+  };
+
+  const handleJoinServer = async (serverId: string) => {
+    setJoiningServerId(serverId);
+    setJoinError(null);
+
+    try {
+      const response = await fetch(`/api/servers/${serverId}/join`, {
+        method: "POST",
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to join server");
+      }
+
+      navigate("/servers", { replace: true });
+    } catch (error) {
+      console.error("Failed to join server:", error);
+      setJoinError(error instanceof Error ? error.message : "Failed to join server");
+    } finally {
+      setJoiningServerId(null);
+    }
+  };
+
+  const handleCreateServer = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setIsCreatingServer(true);
+    setCreateServerError(null);
+
+    try {
+      const response = await fetch("/api/servers", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: serverName.trim(),
+          description: serverDescription.trim(),
+          isPublic,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to create server");
+      }
+
+      navigate("/servers", { replace: true });
+    } catch (error) {
+      console.error("Failed to create server:", error);
+      setCreateServerError(error instanceof Error ? error.message : "Failed to create server");
+    } finally {
+      setIsCreatingServer(false);
+    }
+  };
+
+  return (
+    <div className={`home-page servers-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
+      <AppSidebar
+        activePage="servers"
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
+        currentTheme={currentTheme}
+        isThemeMenuOpen={isThemeMenuOpen}
+        onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}
+        onSelectTheme={handleSelectTheme}
+        onLogout={logout}
+      />
+      <MobilePageHeader />
+
+      <main className="servers-directory-page">
+        <header className="servers-directory-header">
+          <Link to="/servers" className="servers-directory-back">
+            <ArrowLeft aria-hidden="true" />
+            <span>Back to servers</span>
+          </Link>
+          <div>
+            <h1>Explore servers</h1>
+            <p>Find a public gaming community and start playing together.</p>
+          </div>
+          <label className="servers-directory-search">
+            <Search aria-hidden="true" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Search servers"
+              aria-label="Search public servers"
+            />
+          </label>
+        </header>
+
+        <section className="servers-directory-create">
+          {isLoading ? (
+            <p role="status">Checking your server limit...</p>
+          ) : loadError ? null : hasCreatedServer ? (
+            <p>You’ve already created a server. You can still join other public servers.</p>
+          ) : (
+            <button
+              type="button"
+              className="servers-explore-button"
+              aria-expanded={isCreateFormOpen}
+              aria-controls="servers-create-form"
+              onClick={() => {
+                setIsCreateFormOpen((open) => !open);
+                setCreateServerError(null);
+              }}
+            >
+              {isCreateFormOpen ? "Cancel" : "Create a server"}
+            </button>
+          )}
+        </section>
+
+        {isCreateFormOpen && !hasCreatedServer && (
+          <form id="servers-create-form" className="servers-create-form" onSubmit={(event) => void handleCreateServer(event)}>
+            <label>
+              Server name
+              <input
+                type="text"
+                value={serverName}
+                onChange={(event) => setServerName(event.target.value)}
+                maxLength={50}
+                required
+              />
+            </label>
+            <label>
+              Description <span>(optional)</span>
+              <textarea
+                value={serverDescription}
+                onChange={(event) => setServerDescription(event.target.value)}
+                maxLength={300}
+                rows={3}
+              />
+            </label>
+            <label className="servers-create-public">
+              <input
+                type="checkbox"
+                checked={isPublic}
+                onChange={(event) => setIsPublic(event.target.checked)}
+              />
+              List this server publicly so others can find it
+            </label>
+            {createServerError && <p className="servers-directory-error" role="alert">{createServerError}</p>}
+            <button type="submit" className="servers-explore-button" disabled={isCreatingServer}>
+              {isCreatingServer ? "Creating..." : "Create server"}
+            </button>
+          </form>
+        )}
+
+        {isLoading ? (
+          <p className="servers-directory-state" role="status">Loading public servers...</p>
+        ) : loadError ? (
+          <p className="servers-directory-state error" role="alert">{loadError}</p>
+        ) : filteredServers.length === 0 ? (
+          <p className="servers-directory-state">
+            {servers.length === 0 ? "No public servers are available yet." : "No servers match your search."}
+          </p>
+        ) : (
+          <div className="servers-directory-grid">
+            {filteredServers.map((server) => (
+              <article className="servers-directory-card" key={server._id}>
+                <div className="servers-directory-card-heading">
+                  <div className="servers-directory-avatar">
+                    {server.icon ? <img src={server.icon} alt="" /> : <Server aria-hidden="true" />}
+                  </div>
+                  <h2>{server.name}</h2>
+                </div>
+                <p className="servers-directory-description">
+                  {server.description || "This server hasn't added a description yet."}
+                </p>
+                <div className="servers-directory-card-footer">
+                  <span><Users aria-hidden="true" />{server.memberCount ?? 0} members</span>
+                  <button
+                    type="button"
+                    onClick={() => void handleJoinServer(server._id)}
+                    disabled={joiningServerId !== null}
+                  >
+                    {joiningServerId === server._id ? "Joining..." : "Join server"}
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+
+        {joinError && <p className="servers-directory-error" role="alert">{joinError}</p>}
+      </main>
+      <AppMobileNav activePage="servers" />
+    </div>
+  );
+}

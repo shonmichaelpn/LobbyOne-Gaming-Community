@@ -9,6 +9,7 @@ import {
     restoreServer,
     getTrashServers,
     joinServer,
+    joinPublicServer,
     leaveServer,
     regenerateInvite,
     banMember,
@@ -24,6 +25,7 @@ router.post("/", protect, createServer);
 router.get("/", protect, getMyServers);
 router.get("/trash", protect, getTrashServers);
 router.post("/join/:inviteCode", protect, joinServer);
+router.post("/:serverId/join", protect, joinPublicServer);
 router.post("/:serverId/ban/:memberId", protect, banMember);
 router.get("/explore", protect, exploreServers);
 
