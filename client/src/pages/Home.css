@@ -2,7 +2,6 @@
 
 /* =========================
    DESIGN TOKENS
-   Shared with LobbyOne theme system
 ========================= */
 :root {
   --color-primary: var(--theme-primary);
@@ -724,6 +723,7 @@ button:focus-visible {
   border: 2px solid transparent;
   background: var(--accent-gradient) border-box;
   -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
   mask-composite: exclude;
   opacity: 0;
@@ -1675,6 +1675,7 @@ button:focus-visible {
     font-size: 13px;
     line-height: 1.4;
     -webkit-line-clamp: 2;
+    line-clamp: 2;
     -webkit-box-orient: vertical;
   }
 
@@ -1896,4 +1897,16 @@ button:focus-visible {
   .home-server-item:active {
     transform: scale(0.97);
   }
+}
+
+.home-logo-row {
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.home-sidebar-toggle {
+  position: static;
+  flex: 0 0 30px;
+  margin-left: auto;
 }

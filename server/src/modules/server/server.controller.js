@@ -4,7 +4,7 @@ import Channel from "../channel/channel.model.js";
 
 export const createServer = async (req, res) => {
   try {
-    const { name, description, isPublic } = req.body;
+    const { name, description, icon, banner, isPublic } = req.body;
 
     if (!name) {
       return res.status(400).json({
@@ -27,6 +27,8 @@ export const createServer = async (req, res) => {
     const server = await Server.create({
       name,
       description,
+      icon,
+      banner,
       isPublic,
       owner: req.user._id,
       members: [req.user._id],

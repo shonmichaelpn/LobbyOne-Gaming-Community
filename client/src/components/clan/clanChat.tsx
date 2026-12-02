@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { useAuth } from "../../context/AuthContext";
 import { useSocket } from "../../socket/SocketProvider";
+import { formatMessageTime } from "../../lib/date";
 
 type ReactionUser = {
   _id: string;
@@ -48,13 +49,6 @@ type ClanMessage = {
 };
 
 const CLAN_ID = "6a6c3cc5aa13f2aee6bea395";
-
-const formatMessageTime = (date: string) => {
-  return new Date(date).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-};
 
 function ClanChat() {
   const socket = useSocket();

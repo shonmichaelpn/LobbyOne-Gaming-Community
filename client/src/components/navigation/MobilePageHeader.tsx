@@ -5,33 +5,19 @@ import { Bell, LogOut, Palette, Settings, User } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { THEMES, getThemeOption, type ThemeValue } from "@/constants/themes";
 import BrandLogo from "./BrandLogo";
-
-type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-interface ThemeOption {
-  value: ThemeValue;
-  label: string;
-  color: string;
-}
 
 interface MobilePageHeaderProps {
   showOnDesktop?: boolean;
 }
-
-const THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
 
 function MobilePageHeader({ showOnDesktop = false }: MobilePageHeaderProps) {
   const { user, logout } = useAuth();
   const { theme, setTheme } = useTheme();
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
   const [isThemeListOpen, setIsThemeListOpen] = useState(false);
-  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const currentTheme = getThemeOption(theme);
   const displayName = user?.displayName || user?.username || "Unknown";
 
   const selectTheme = (value: ThemeValue) => {

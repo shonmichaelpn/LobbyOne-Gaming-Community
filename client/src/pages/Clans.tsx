@@ -5,6 +5,10 @@ import { useAuth } from "@/context/AuthContext";
 import { useClan } from "@/context/ClanContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
+import { APP_NAV_ITEMS } from "@/constants/nav";
+import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
+import { formatDayLabel, formatMessageTime, isSameDay } from "@/lib/date";
+import { renderMessageContent } from "@/lib/text";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
@@ -20,7 +24,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Search,
-  Server,
   Settings,
   Shield,
   Users,
@@ -160,14 +163,6 @@ type ClanSettingsForm = {
   memberLimit: number;
 };
 
-type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-interface ThemeOption {
-  value: ThemeValue;
-  label: string;
-  color: string;
-}
-
 // ---------------------------------------------------------------------------
 // Static data
 // ---------------------------------------------------------------------------
@@ -187,67 +182,12 @@ const CHANNELS: Channel[] = [
   { id: "voice-general", name: "General Voice", type: "voice" },
 ];
 
-const THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
-
-const MAIN_NAV_ITEMS = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/servers", label: "Servers", icon: Server },
-  { to: "/clans", label: "Clans", icon: Shield },
-  { to: "/players", label: "Players", icon: Users },
-];
-
-const formatMessageTime = (date: string) => {
-  return new Date(date).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  });
-};
-
 const REACTION_EMOJIS = ["👍", "❤️", "😂"];
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const SEND_TIMEOUT_MS = 15000;
 const NEAR_BOTTOM_PX = 150;
-const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g;
 
 const isTempMessage = (message: ClanMessage) => message._id.startsWith("temp-");
-
-const isSameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
-const formatDayLabel = (date: string) => {
-  const day = new Date(date);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  if (isSameDay(day, today)) return "Today";
-  if (isSameDay(day, yesterday)) return "Yesterday";
-
-  return day.toLocaleDateString([], {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: day.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
-  });
-};
-
-// Turns plain http(s) links in a message into real links. Everything else stays
-// as plain text, so nothing a user types is ever treated as HTML.
-const renderMessageContent = (text: string) =>
-  text.split(URL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
-      <a key={index} href={part} target="_blank" rel="noopener noreferrer nofollow">
-        {part}
-      </a>
-    ) : (
-      part
-    )
-  );
 
 // One entry per emoji, with how many people used it and who they are.
 const getReactionSummary = (message: ClanMessage) => {
@@ -306,7 +246,7 @@ export function MainSidebar({
       </div>
 
       <nav className="home-navigation">
-        {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} className={`home-nav-link${to === "/clans" ? " active" : ""}`}>
             <Icon aria-hidden="true" />
             <span className="home-nav-label">{label}</span>
@@ -381,7 +321,7 @@ function ThemeControl({ currentTheme, isOpen, onToggle, onSelect }: ThemeControl
 export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className={to === "/clans" ? "active" : undefined}>
           <Icon aria-hidden="true" />
           <span>{label}</span>
@@ -2175,7 +2115,7 @@ function Clans() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isPanelOpen]);
 
-  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const currentTheme = getThemeOption(theme);
 
   const selectTheme = (value: ThemeValue) => {
     void setTheme(value);
@@ -2270,7 +2210,10 @@ function Clans() {
         </>
       ) : (
         <main className="clans-empty-page">
-          <section className="clans-empty-card" aria-labelledby="clans-empty-title">
+          <section
+            className={`clans-empty-card${isCreateFormOpen ? " clans-empty-card-create-open" : ""}`}
+            aria-labelledby="clans-empty-title"
+          >
             <div className="clans-empty-icon">
               <Shield aria-hidden="true" />
             </div>
@@ -2434,7 +2377,7 @@ export function ExploreClans() {
     return () => controller.abort();
   }, []);
 
-  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const currentTheme = getThemeOption(theme);
   const activeCooldownUntil =
     joinCooldownUntil && new Date(joinCooldownUntil) > new Date() ? joinCooldownUntil : null;
   const filteredClans = clans.filter((item) => {

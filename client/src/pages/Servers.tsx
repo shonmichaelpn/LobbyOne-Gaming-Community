@@ -13,7 +13,6 @@ import {
   Send,
   Server,
   Settings,
-  Shield,
   Users,
   Hash,
   Bell,
@@ -30,6 +29,10 @@ import {
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
+import { APP_NAV_ITEMS } from "@/constants/nav";
+import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
+import { formatDayLabel, formatMessageTime, isSameDay } from "@/lib/date";
+import { renderMessageContent } from "@/lib/text";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
@@ -45,14 +48,6 @@ import "./Servers.css";
 // ---------------------------------------------------------------------------
 
 type ViewSection = "overview" | "chat" | "members" | "settings";
-
-type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-type ThemeOption = {
-  value: ThemeValue;
-  label: string;
-  color: string;
-};
 
 type ServerMember = {
   _id: string;
@@ -74,7 +69,8 @@ type ServerItem = {
   name: string;
   description?: string;
   icon?: string;
-  owner?: string;
+  banner?: string;
+  owner?: string | { _id: string };
   isPublic?: boolean;
   inviteCode?: string;
   members?: ServerMember[];
@@ -151,20 +147,6 @@ const mapServerMessage = (message: ServerMessagePayload, userId?: string): Serve
 // Static data (same nav + themes as Home)
 // ---------------------------------------------------------------------------
 
-const MAIN_NAV_ITEMS = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/servers", label: "Servers", icon: Server },
-  { to: "/clans", label: "Clans", icon: Shield },
-  { to: "/players", label: "Players", icon: Users },
-];
-
-const THEME_OPTIONS: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
-
 const LEFT_NAV_ITEMS: { id: ViewSection; label: string; icon: typeof HomeIcon }[] = [
   { id: "overview", label: "Overview", icon: HomeIcon },
   { id: "chat", label: "Chat", icon: MessageSquare },
@@ -174,43 +156,6 @@ const LEFT_NAV_ITEMS: { id: ViewSection; label: string; icon: typeof HomeIcon }[
 
 const NEAR_BOTTOM_PX = 150;
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
-const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g;
-
-const isSameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
-const formatMessageTime = (date: string) =>
-  new Date(date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-const formatDayLabel = (date: string) => {
-  const day = new Date(date);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  if (isSameDay(day, today)) return "Today";
-  if (isSameDay(day, yesterday)) return "Yesterday";
-
-  return day.toLocaleDateString([], {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: day.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
-  });
-};
-
-// Turns plain http(s) links in a message into real links. Everything else stays
-// as plain text, so nothing a user types is ever treated as HTML.
-const renderMessageContent = (text: string) =>
-  text.split(URL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
-      <a key={index} href={part} target="_blank" rel="noopener noreferrer nofollow">
-        {part}
-      </a>
-    ) : (
-      part
-    )
-  );
 
 // ---------------------------------------------------------------------------
 // Main sidebar (identical markup to Home's sidebar)
@@ -255,7 +200,7 @@ export function MainSidebar({
       </div>
 
       <nav className="home-navigation">
-        {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}
             to={to}
@@ -287,7 +232,7 @@ export function MainSidebar({
             aria-label="Choose theme"
           >
             <span className="home-theme-menu-title">Choose theme</span>
-            {THEME_OPTIONS.map(({ value, label, color }) => (
+            {THEMES.map(({ value, label, color }) => (
               <button
                 key={value}
                 type="button"
@@ -325,7 +270,7 @@ export function MobileNav() {
 
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <Link
           key={to}
           to={to}
@@ -353,10 +298,29 @@ function Servers() {
   const [activeSection, setActiveSection] = useState<ViewSection>("chat");
   const [servers, setServers] = useState<ServerItem[]>([]);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
+  const selectedServerIdRef = useRef<string | null>(null);
   const [selectedServer, setSelectedServer] = useState<ServerItem | null>(null);
+  const [settingsDraft, setSettingsDraft] = useState({
+    name: "",
+    description: "",
+    icon: "",
+    banner: "",
+    isPublic: true,
+  });
+  const [isSavingSettings, setIsSavingSettings] = useState(false);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
+  const [isRegeneratingInvite, setIsRegeneratingInvite] = useState(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [memberActionId, setMemberActionId] = useState<string | null>(null);
+  const [memberActionError, setMemberActionError] = useState<string | null>(null);
   const [serverLoadError, setServerLoadError] = useState<string | null>(null);
   const [serverReloadKey, setServerReloadKey] = useState(0);
+  const [serverDetailsReloadKey, setServerDetailsReloadKey] = useState(0);
+  const [serverDetailsError, setServerDetailsError] = useState<string | null>(null);
   const [channels, setChannels] = useState<ServerChannel[]>([]);
+  const [isChannelsLoading, setIsChannelsLoading] = useState(false);
+  const [channelLoadError, setChannelLoadError] = useState<string | null>(null);
   const [selectedChannelId, setSelectedChannelId] = useState<string | null>(null);
   const [serverMessages, setServerMessages] = useState<ServerChatMessage[]>([]);
   const [serverMessageInput, setServerMessageInput] = useState("");
@@ -443,6 +407,15 @@ function Servers() {
     setUnseenCount(0);
   };
 
+  const retryMessages = () => {
+    setServerMessages([]);
+    setIsMessagesLoading(true);
+    setLoadedMessagesChannelId(null);
+    setMessageLoadError(null);
+    setUnseenCount(0);
+    setReloadKey((key) => key + 1);
+  };
+
   // Grow the composer with the text (up to a limit) instead of scrolling sideways.
   useEffect(() => {
     const input = inputRef.current;
@@ -451,7 +424,7 @@ function Servers() {
     input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   }, [serverMessageInput]);
 
-  const currentTheme = THEME_OPTIONS.find(({ value }) => value === theme) ?? THEME_OPTIONS[0];
+  const currentTheme = getThemeOption(theme);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -474,6 +447,8 @@ function Servers() {
         setServers(data);
         setServerLoadError(null);
         if (data.length > 0) {
+          selectedServerIdRef.current = data[0]._id;
+          setIsChannelsLoading(true);
           setSelectedServerId((current) => current ?? data[0]._id);
         }
       } catch (error) {
@@ -493,59 +468,89 @@ function Servers() {
     if (!selectedServerId) return;
 
     const controller = new AbortController();
-    setSelectedServer(null);
-    setChannels([]);
-    setSelectedChannelId(null);
-    setServerMessages([]);
-    setMessageLoadError(null);
 
-    const loadServerData = async () => {
+    const loadServerDetails = async () => {
       try {
-        const [serverResponse, channelsResponse] = await Promise.all([
-          fetch(`/api/servers/${selectedServerId}`, { credentials: "include", signal: controller.signal }),
-          fetch(`/api/channels/server/${selectedServerId}`, { credentials: "include", signal: controller.signal }),
-        ]);
-
-        const serverData = await serverResponse.json();
-        const channelData = await channelsResponse.json();
-
+        const serverResponse = await fetch(`/api/servers/${selectedServerId}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const serverData = await serverResponse.json().catch(() => null);
         if (!serverResponse.ok) {
-          throw new Error(serverData.message ?? "Failed to load server");
+          throw new Error(serverData?.message ?? "Failed to load server");
         }
-
-        if (!channelsResponse.ok) {
-          throw new Error(channelData.message ?? "Failed to load channels");
+        const nextServer = serverData?.server ?? serverData;
+        if (!nextServer || typeof nextServer !== "object" || !nextServer._id) {
+          throw new Error("Unexpected server response");
         }
+        if (controller.signal.aborted) return;
 
-        const nextChannels = channelData.channels ?? [];
-        setSelectedServer(serverData.server ?? serverData);
-        setChannels(nextChannels);
-        setSelectedChannelId(nextChannels.find((channel: ServerChannel) => channel.type === "text")?._id ?? null);
+        setSelectedServer(nextServer);
+        setSettingsDraft({
+          name: nextServer.name ?? "",
+          description: nextServer.description ?? "",
+          icon: nextServer.icon ?? "",
+          banner: nextServer.banner ?? "",
+          isPublic: nextServer.isPublic ?? true,
+        });
+        setSettingsError(null);
+        setSettingsMessage(null);
+        setInviteError(null);
+        setMemberActionError(null);
       } catch (error) {
         if (!controller.signal.aborted) {
           console.error("Failed to load server data:", error);
+          setServerDetailsError(error instanceof Error ? error.message : "Failed to load server");
         }
       }
     };
 
-    void loadServerData();
+    const loadServerChannels = async () => {
+      try {
+        const channelsResponse = await fetch(`/api/channels/server/${selectedServerId}`, {
+          credentials: "include",
+          signal: controller.signal,
+        });
+        const channelData = await channelsResponse.json().catch(() => null);
+        if (!channelsResponse.ok) {
+          throw new Error(channelData?.message ?? "Failed to load channels");
+        }
+        if (!Array.isArray(channelData?.channels)) {
+          throw new Error("Unexpected channels response");
+        }
+        if (controller.signal.aborted) return;
+
+        const firstTextChannel = channelData.channels.find(
+          (channel: ServerChannel) => channel.type === "text"
+        );
+        setChannels(channelData.channels);
+        setServerMessages([]);
+        setIsMessagesLoading(Boolean(firstTextChannel));
+        setLoadedMessagesChannelId(null);
+        setMessageLoadError(null);
+        setUnseenCount(0);
+        setSelectedChannelId(firstTextChannel?._id ?? null);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          console.error("Failed to load server channels:", error);
+          setChannelLoadError(error instanceof Error ? error.message : "Failed to load channels");
+        }
+      } finally {
+        if (!controller.signal.aborted) setIsChannelsLoading(false);
+      }
+    };
+
+    void loadServerDetails();
+    void loadServerChannels();
     return () => controller.abort();
-  }, [selectedServerId]);
+  }, [selectedServerId, serverDetailsReloadKey]);
 
   useEffect(() => {
     if (!selectedServerId || !selectedChannelId) {
-      setServerMessages([]);
-      setIsMessagesLoading(false);
-      setLoadedMessagesChannelId(null);
       return;
     }
 
     const controller = new AbortController();
-    setServerMessages([]);
-    setIsMessagesLoading(true);
-    setLoadedMessagesChannelId(null);
-    setMessageLoadError(null);
-    setUnseenCount(0);
 
     const loadMessages = async () => {
       try {
@@ -890,13 +895,192 @@ function Servers() {
   const currentChannelId = selectedChannelId ?? textChannels[0]?._id ?? null;
   const currentChannelName = textChannels.find((channel) => channel._id === currentChannelId)?.name ?? "general";
   const selectServer = (serverId: string) => {
+    selectedServerIdRef.current = serverId;
     setSelectedServerId(serverId);
+    setSelectedServer(null);
+    setServerDetailsError(null);
+    setChannels([]);
+    setIsChannelsLoading(true);
+    setChannelLoadError(null);
+    setSelectedChannelId(null);
+    setServerMessages([]);
+    setIsMessagesLoading(false);
+    setLoadedMessagesChannelId(null);
+    setMessageLoadError(null);
     setMessageSendError(null);
+    setSettingsError(null);
+    setSettingsMessage(null);
+    setMemberActionError(null);
     setReplyingTo(null);
     setEditingMessageId(null);
     setEditDraft("");
     setDeleteConfirmId(null);
     setIsMobileChatOpen(false);
+  };
+
+  const retrySelectedServer = () => {
+    if (!selectedServerId) return;
+    setSelectedServer(null);
+    setServerDetailsError(null);
+    setChannels([]);
+    setIsChannelsLoading(true);
+    setChannelLoadError(null);
+    setSelectedChannelId(null);
+    setServerMessages([]);
+    setIsMessagesLoading(false);
+    setLoadedMessagesChannelId(null);
+    setMessageLoadError(null);
+    setServerDetailsReloadKey((key) => key + 1);
+  };
+
+  const isServerOwner =
+    Boolean(selectedServer) &&
+    (typeof selectedServer?.owner === "string"
+      ? selectedServer.owner === user?.id
+      : selectedServer?.owner?._id === user?.id);
+  const selectedServerOwnerId =
+    typeof selectedServer?.owner === "string" ? selectedServer.owner : selectedServer?.owner?._id;
+
+  const handleSaveSettings = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedServerId) return;
+    const name = settingsDraft.name.trim();
+    if (!name) {
+      setSettingsError("Server name is required.");
+      return;
+    }
+
+    setIsSavingSettings(true);
+    setSettingsError(null);
+    setSettingsMessage(null);
+
+    try {
+      const response = await fetch(`/api/servers/${selectedServerId}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name,
+          description: settingsDraft.description.trim(),
+          icon: settingsDraft.icon.trim(),
+          banner: settingsDraft.banner.trim(),
+          isPublic: settingsDraft.isPublic,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? "Failed to save server settings");
+      }
+      if (selectedServerIdRef.current !== selectedServerId) return;
+
+      const savedFields = {
+        name,
+        description: settingsDraft.description.trim(),
+        icon: settingsDraft.icon.trim(),
+        banner: settingsDraft.banner.trim(),
+        isPublic: settingsDraft.isPublic,
+      };
+      setSelectedServer((current) =>
+        current?._id === selectedServerId ? { ...current, ...savedFields } : current
+      );
+      setServers((current) =>
+        current.map((server) => server._id === selectedServerId ? { ...server, ...savedFields } : server)
+      );
+      setSettingsDraft(savedFields);
+      setSettingsMessage("Server settings saved.");
+    } catch (error) {
+      console.error("Failed to save server settings:", error);
+      if (selectedServerIdRef.current === selectedServerId) {
+        setSettingsError(error instanceof Error ? error.message : "Failed to save server settings");
+      }
+    } finally {
+      setIsSavingSettings(false);
+    }
+  };
+
+  const handleRegenerateInvite = async () => {
+    if (!selectedServerId) return;
+
+    setIsRegeneratingInvite(true);
+    setInviteError(null);
+
+    try {
+      const response = await fetch(`/api/servers/${selectedServerId}/invite`, {
+        method: "PUT",
+        credentials: "include",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || typeof data?.inviteCode !== "string") {
+        throw new Error(data?.message ?? "Failed to regenerate the invite code");
+      }
+      if (selectedServerIdRef.current !== selectedServerId) return;
+
+      setSelectedServer((current) =>
+        current?._id === selectedServerId ? { ...current, inviteCode: data.inviteCode } : current
+      );
+    } catch (error) {
+      console.error("Failed to regenerate server invite:", error);
+      if (selectedServerIdRef.current === selectedServerId) {
+        setInviteError(error instanceof Error ? error.message : "Failed to regenerate the invite code");
+      }
+    } finally {
+      setIsRegeneratingInvite(false);
+    }
+  };
+
+  const handleMemberAction = async (member: ServerMember, action: "kick" | "ban") => {
+    if (!selectedServerId) return;
+    const memberName = member.displayName || member.username;
+    const actionLabel = action === "kick" ? "remove" : "ban";
+    if (!window.confirm(`Are you sure you want to ${actionLabel} ${memberName}?`)) return;
+
+    setMemberActionId(member._id);
+    setMemberActionError(null);
+
+    try {
+      const isBan = action === "ban";
+      const response = await fetch(
+        isBan
+          ? `/api/servers/${selectedServerId}/ban/${member._id}`
+          : `/api/servers/${selectedServerId}/members/${member._id}`,
+        {
+          method: isBan ? "POST" : "DELETE",
+          credentials: "include",
+          ...(isBan
+            ? {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ reason: "Banned by the server owner" }),
+              }
+            : {}),
+        }
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(data?.message ?? `Failed to ${actionLabel} member`);
+      }
+      if (selectedServerIdRef.current !== selectedServerId) return;
+
+      setSelectedServer((current) => {
+        if (!current || current._id !== selectedServerId) return current;
+        const members = (current.members ?? []).filter((item) => item._id !== member._id);
+        return { ...current, members, memberCount: members.length };
+      });
+      const nextMemberCount = Math.max(0, (selectedServer?.members?.length ?? 1) - 1);
+      setServers((current) =>
+        current.map((server) =>
+          server._id === selectedServerId
+            ? { ...server, memberCount: nextMemberCount }
+            : server
+        )
+      );
+    } catch (error) {
+      console.error(`Failed to ${actionLabel} server member:`, error);
+      if (selectedServerIdRef.current === selectedServerId) {
+        setMemberActionError(error instanceof Error ? error.message : `Failed to ${actionLabel} member`);
+      }
+    } finally {
+      setMemberActionId(null);
+    }
   };
 
   return (
@@ -915,6 +1099,10 @@ function Servers() {
       <MobilePageHeader />
 
       <main className={`servers-main-panel${isMobileChatOpen ? " mobile-chat-open" : ""}${!isLoading && servers.length === 0 ? " empty-servers" : ""}`}>
+        {isLoading ? (
+          <div className="servers-empty-page" role="status">Loading servers...</div>
+        ) : (
+          <>
         {servers.length > 0 && <nav className="servers-mobile-rail" aria-label="Joined servers">
           {servers.map((server) => (
             <button
@@ -951,13 +1139,22 @@ function Servers() {
                 {selectedServer?.icon ? <img src={selectedServer.icon} alt="" /> : (selectedServer?.name ?? "S").charAt(0).toUpperCase()}
               </div>
               <div className="servers-server-title-block">
-                <h3>{selectedServer?.name ?? (!isLoading && servers.length === 0 ? "Explore servers" : "Server")}</h3>
+                <h3>
+                  {selectedServer?.name ??
+                    (!isLoading && servers.length === 0
+                      ? "Explore servers"
+                      : serverDetailsError
+                        ? "Server unavailable"
+                        : "Loading server...")}
+                </h3>
                 <span>
                   {selectedServer
                     ? `${selectedServer.memberCount ?? 0} members`
                     : !isLoading && servers.length === 0
                       ? "Join a community to get started"
-                      : "Loading..."}
+                      : serverDetailsError
+                        ? "Details could not be loaded"
+                        : "Loading..."}
                 </span>
               </div>
             </div>
@@ -978,7 +1175,11 @@ function Servers() {
                   key={item.id}
                   type="button"
                   className={`servers-content-nav-item${activeSection === item.id ? " active" : ""}`}
-                  onClick={() => setActiveSection(item.id)}
+                  onClick={() => {
+                    setActiveSection(item.id);
+                    setIsPanelOpen(false);
+                    setIsMobileChatOpen(true);
+                  }}
                 >
                   <item.icon aria-hidden="true" />
                   <span>{item.label}</span>
@@ -987,8 +1188,17 @@ function Servers() {
             </div>
           )}
 
-          {servers.length > 0 && <section className="servers-channels-section" aria-label="Server channels">
-            {textChannels.length === 0 ? (
+          {servers.length > 0 && activeSection === "chat" && <section className="servers-channels-section" aria-label="Server channels">
+            {channelLoadError ? (
+              <div className="servers-empty-state" role="alert">
+                {channelLoadError}
+                <button type="button" onClick={retrySelectedServer}>
+                  Try again
+                </button>
+              </div>
+            ) : isChannelsLoading ? (
+              <div className="servers-empty-state" role="status">Loading channels...</div>
+            ) : textChannels.length === 0 ? (
               <div className="servers-channel-group">
                 <div className="servers-channels-heading">TEXT CHANNELS</div>
                 <div className="servers-empty-state">
@@ -1006,7 +1216,14 @@ function Servers() {
                       className={`servers-channel-item${currentChannelId === channel._id ? " active" : ""}`}
                       aria-current={currentChannelId === channel._id ? "page" : undefined}
                       onClick={() => {
-                        setSelectedChannelId(channel._id);
+                        if (selectedChannelId !== channel._id) {
+                          setServerMessages([]);
+                          setIsMessagesLoading(true);
+                          setLoadedMessagesChannelId(null);
+                          setMessageLoadError(null);
+                          setUnseenCount(0);
+                          setSelectedChannelId(channel._id);
+                        }
                         setIsPanelOpen(false);
                         setIsMobileChatOpen(true);
                         setMessageSendError(null);
@@ -1102,6 +1319,260 @@ function Servers() {
                 Explore servers <ArrowRight aria-hidden="true" />
               </Link>
             </div>
+          ) : serverDetailsError ? (
+            <div className="servers-empty-page" role="alert">
+              <h2>Couldn’t load this server</h2>
+              <p>{serverDetailsError}</p>
+              <button
+                type="button"
+                className="servers-explore-button"
+                onClick={retrySelectedServer}
+              >
+                Try again
+              </button>
+            </div>
+          ) : activeSection === "overview" ? (
+            selectedServer ? (
+              <div className="servers-section-page">
+                <header className="servers-section-header">
+                  <button
+                    type="button"
+                    className="servers-section-menu"
+                    aria-label="Open servers and channels"
+                    onClick={() => setIsPanelOpen(true)}
+                  >
+                    <Menu aria-hidden="true" />
+                  </button>
+                  <button
+                    type="button"
+                    className="servers-mobile-back"
+                    aria-label="Back to servers and channels"
+                    onClick={() => setIsMobileChatOpen(false)}
+                  >
+                    <ArrowLeft aria-hidden="true" />
+                  </button>
+                  <div>
+                    <h2>Server overview</h2>
+                    <p>Details and activity for this community.</p>
+                  </div>
+                </header>
+                {selectedServer.banner && (
+                  <div className="servers-overview-banner">
+                    <img src={selectedServer.banner} alt="" />
+                  </div>
+                )}
+                <section className="servers-overview-card">
+                  <div className="servers-overview-identity">
+                    <div className="servers-overview-icon">
+                      {selectedServer.icon ? <img src={selectedServer.icon} alt="" /> : <Server aria-hidden="true" />}
+                    </div>
+                    <div>
+                      <h3>{selectedServer.name}</h3>
+                      <p>{selectedServer.description || "This server hasn't added a description yet."}</p>
+                    </div>
+                  </div>
+                  <dl className="servers-overview-stats">
+                    <div>
+                      <dt>Members</dt>
+                      <dd>{selectedServer.members?.length ?? selectedServer.memberCount ?? 0}</dd>
+                    </div>
+                    <div>
+                      <dt>Visibility</dt>
+                      <dd>{selectedServer.isPublic ? "Public" : "Private"}</dd>
+                    </div>
+                    <div>
+                      <dt>Channels</dt>
+                      <dd>{channels.length}</dd>
+                    </div>
+                  </dl>
+                </section>
+              </div>
+            ) : (
+              <div className="servers-empty-page" role="status">Loading server details...</div>
+            )
+          ) : activeSection === "members" ? (
+            <div className="servers-section-page">
+              <header className="servers-section-header">
+                <button
+                  type="button"
+                  className="servers-section-menu"
+                  aria-label="Open servers and channels"
+                  onClick={() => setIsPanelOpen(true)}
+                >
+                  <Menu aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="servers-mobile-back"
+                  aria-label="Back to servers and channels"
+                  onClick={() => setIsMobileChatOpen(false)}
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </button>
+                <div>
+                  <h2>Server members</h2>
+                  <p>
+                    {selectedServer
+                      ? `${selectedServer.members?.length ?? selectedServer.memberCount ?? 0} members`
+                      : serverDetailsError
+                        ? "Could not load members"
+                        : "Loading members..."}
+                  </p>
+                </div>
+              </header>
+              {memberActionError && <p className="servers-section-error" role="alert">{memberActionError}</p>}
+              {!selectedServer ? (
+                <p className="servers-section-state" role="status">Loading members...</p>
+              ) : selectedServer.members?.length ? (
+                <div className="servers-members-list">
+                  {selectedServer.members.map((member) => {
+                    const status = member.status ?? "offline";
+                    const displayName = member.displayName || member.username;
+                    const isOwnerMember = member._id === selectedServerOwnerId;
+
+                    return (
+                      <article key={member._id} className="servers-member-card">
+                        <div className={`servers-member-avatar ${status}`}>
+                          {member.avatar ? <img src={member.avatar} alt="" /> : displayName.charAt(0).toUpperCase()}
+                        </div>
+                        <div className="servers-member-card-info">
+                          <strong>{displayName}</strong>
+                          <span>{isOwnerMember ? "Owner" : `@${member.username}`} · {status}</span>
+                        </div>
+                        {isServerOwner && !isOwnerMember && (
+                          <div className="servers-member-card-actions">
+                            <button
+                              type="button"
+                              className="servers-member-management-button"
+                              disabled={memberActionId !== null}
+                              onClick={() => void handleMemberAction(member, "kick")}
+                            >
+                              {memberActionId === member._id ? "Working..." : "Remove"}
+                            </button>
+                            <button
+                              type="button"
+                              className="servers-member-management-button danger"
+                              disabled={memberActionId !== null}
+                              onClick={() => void handleMemberAction(member, "ban")}
+                            >
+                              Ban
+                            </button>
+                          </div>
+                        )}
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="servers-section-state">No members found.</p>
+              )}
+            </div>
+          ) : activeSection === "settings" ? (
+            <div className="servers-section-page">
+              <header className="servers-section-header">
+                <button
+                  type="button"
+                  className="servers-section-menu"
+                  aria-label="Open servers and channels"
+                  onClick={() => setIsPanelOpen(true)}
+                >
+                  <Menu aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  className="servers-mobile-back"
+                  aria-label="Back to servers and channels"
+                  onClick={() => setIsMobileChatOpen(false)}
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </button>
+                <div>
+                  <h2>Server settings</h2>
+                  <p>Manage this server’s profile, visibility, and invite.</p>
+                </div>
+              </header>
+              {!selectedServer ? (
+                <p className="servers-section-state" role="status">Loading server settings...</p>
+              ) : !isServerOwner ? (
+                <p className="servers-section-state">Only the server owner can change these settings.</p>
+              ) : (
+                <>
+                  <form className="servers-settings-form" onSubmit={(event) => void handleSaveSettings(event)}>
+                    <label>
+                      Server name
+                      <input
+                        type="text"
+                        value={settingsDraft.name}
+                        onChange={(event) => setSettingsDraft((current) => ({ ...current, name: event.target.value }))}
+                        maxLength={50}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Description <span>(optional)</span>
+                      <textarea
+                        value={settingsDraft.description}
+                        onChange={(event) => setSettingsDraft((current) => ({ ...current, description: event.target.value }))}
+                        maxLength={300}
+                        rows={3}
+                      />
+                    </label>
+                    <div className="servers-settings-image-fields">
+                      <label>
+                        Icon image URL <span>(optional)</span>
+                        <input
+                          type="url"
+                          value={settingsDraft.icon}
+                          onChange={(event) => setSettingsDraft((current) => ({ ...current, icon: event.target.value }))}
+                        />
+                      </label>
+                      <label>
+                        Banner image URL <span>(optional)</span>
+                        <input
+                          type="url"
+                          value={settingsDraft.banner}
+                          onChange={(event) => setSettingsDraft((current) => ({ ...current, banner: event.target.value }))}
+                        />
+                      </label>
+                    </div>
+                    <label>
+                      Visibility
+                      <select
+                        value={settingsDraft.isPublic ? "public" : "private"}
+                        onChange={(event) =>
+                          setSettingsDraft((current) => ({ ...current, isPublic: event.target.value === "public" }))
+                        }
+                      >
+                        <option value="public">Public - visible to everyone</option>
+                        <option value="private">Private - invite only</option>
+                      </select>
+                    </label>
+                    {settingsError && <p className="servers-section-error" role="alert">{settingsError}</p>}
+                    {settingsMessage && <p className="servers-section-success" role="status">{settingsMessage}</p>}
+                    <button type="submit" className="servers-explore-button" disabled={isSavingSettings}>
+                      {isSavingSettings ? "Saving..." : "Save settings"}
+                    </button>
+                  </form>
+
+                  <section className="servers-invite-settings">
+                    <div>
+                      <h3>Invite code</h3>
+                      <p>Share this code with people you want to invite.</p>
+                      <code>{selectedServer.inviteCode ?? "Unavailable"}</code>
+                    </div>
+                    <button
+                      type="button"
+                      className="servers-member-management-button"
+                      disabled={isRegeneratingInvite}
+                      onClick={() => void handleRegenerateInvite()}
+                    >
+                      {isRegeneratingInvite ? "Generating..." : "Regenerate"}
+                    </button>
+                    {inviteError && <p className="servers-section-error" role="alert">{inviteError}</p>}
+                  </section>
+                </>
+              )}
+            </div>
           ) : (
             <>
           <header className="servers-center-header">
@@ -1151,6 +1622,21 @@ function Servers() {
               aria-label={`#${currentChannelName} messages`}
             >
               <div className="servers-messages">
+                {isChannelsLoading && (
+                  <div className="servers-chat-state" role="status">
+                    <p>Loading channels...</p>
+                  </div>
+                )}
+
+                {channelLoadError && (
+                  <div className="servers-chat-state" role="alert">
+                    <p>{channelLoadError}</p>
+                    <button type="button" onClick={retrySelectedServer}>
+                      Try again
+                    </button>
+                  </div>
+                )}
+
                 {isMessagesLoading && (
                   <div className="servers-skeleton-list" aria-hidden="true">
                     {[62, 38, 74, 48, 56].map((width, index) => (
@@ -1165,13 +1651,13 @@ function Servers() {
                 {!isMessagesLoading && messageLoadError && (
                   <div className="servers-chat-state" role="alert">
                     <p>{messageLoadError}</p>
-                    <button type="button" onClick={() => setReloadKey((key) => key + 1)}>
+                    <button type="button" onClick={retryMessages}>
                       Try again
                     </button>
                   </div>
                 )}
 
-                {!isMessagesLoading && !messageLoadError && serverMessages.length === 0 && (
+                {!isChannelsLoading && !channelLoadError && !isMessagesLoading && !messageLoadError && serverMessages.length === 0 && (
                   <div className="servers-chat-state">
                     <Hash aria-hidden="true" />
                     <h3>Welcome to #{currentChannelName}</h3>
@@ -1179,7 +1665,7 @@ function Servers() {
                   </div>
                 )}
 
-                {!isMessagesLoading && !messageLoadError && serverMessages.map((message, index) => {
+                {!isChannelsLoading && !channelLoadError && !isMessagesLoading && !messageLoadError && serverMessages.map((message, index) => {
                   const previousMessage = serverMessages[index - 1];
                   const createdAt = new Date(message.createdAt);
                   const startsDay = !previousMessage || !isSameDay(new Date(previousMessage.createdAt), createdAt);
@@ -1361,10 +1847,14 @@ function Servers() {
             }
             error={messageSendError}
             value={editingMessageId ? editDraft : serverMessageInput}
-            placeholder={selectedServer ? `Message #${currentChannelName}` : "Message #general"}
+            placeholder={selectedChannelId ? `Message #${currentChannelName}` : "No text channel available"}
             ariaLabel={`Message #${currentChannelName}`}
             sendLabel={editingMessageId ? "Save message edit" : "Send message"}
-            disabled={editingMessageId ? !editDraft.trim() || isSavingMessage : !serverMessageInput.trim()}
+            disabled={
+              !selectedChannelId ||
+              Boolean(channelLoadError) ||
+              (editingMessageId ? !editDraft.trim() || isSavingMessage : !serverMessageInput.trim())
+            }
             hint={!editingMessageId && serverMessageInput.length > 0 ? "Enter to send · Shift+Enter for a new line" : undefined}
             sendIcon={editingMessageId ? <Check aria-hidden="true" /> : <Send aria-hidden="true" />}
             inputRef={inputRef}
@@ -1379,7 +1869,7 @@ function Servers() {
           )}
         </section>
 
-        {servers.length > 0 && <aside className="servers-right-panel">
+        {servers.length > 0 && activeSection === "chat" && <aside className="servers-right-panel">
           <div className="servers-right-header">
             <div className="servers-user-status">
               <Users aria-hidden="true" />
@@ -1405,6 +1895,8 @@ function Servers() {
             })}
           </div>
         </aside>}
+          </>
+        )}
       </main>
 
       <AppMobileNav activePage="servers" />
@@ -1430,6 +1922,8 @@ export function ExploreServers() {
   const [isCreateFormOpen, setIsCreateFormOpen] = useState(false);
   const [serverName, setServerName] = useState("");
   const [serverDescription, setServerDescription] = useState("");
+  const [serverIcon, setServerIcon] = useState("");
+  const [serverBanner, setServerBanner] = useState("");
   const [isPublic, setIsPublic] = useState(true);
   const [isCreatingServer, setIsCreatingServer] = useState(false);
   const [createServerError, setCreateServerError] = useState<string | null>(null);
@@ -1480,7 +1974,7 @@ export function ExploreServers() {
     return () => controller.abort();
   }, [user?.id]);
 
-  const currentTheme = THEME_OPTIONS.find(({ value }) => value === theme) ?? THEME_OPTIONS[0];
+  const currentTheme = getThemeOption(theme);
   const query = search.trim().toLowerCase();
   const filteredServers = servers.filter((server) =>
     `${server.name} ${server.description ?? ""}`.toLowerCase().includes(query)
@@ -1527,6 +2021,8 @@ export function ExploreServers() {
         body: JSON.stringify({
           name: serverName.trim(),
           description: serverDescription.trim(),
+          icon: serverIcon.trim(),
+          banner: serverBanner.trim(),
           isPublic,
         }),
       });
@@ -1622,6 +2118,26 @@ export function ExploreServers() {
                 rows={3}
               />
             </label>
+            <div className="servers-create-image-fields">
+              <label>
+                Icon image URL <span>(optional)</span>
+                <input
+                  type="url"
+                  value={serverIcon}
+                  onChange={(event) => setServerIcon(event.target.value)}
+                  placeholder="https://example.com/icon.png"
+                />
+              </label>
+              <label>
+                Banner image URL <span>(optional)</span>
+                <input
+                  type="url"
+                  value={serverBanner}
+                  onChange={(event) => setServerBanner(event.target.value)}
+                  placeholder="https://example.com/banner.png"
+                />
+              </label>
+            </div>
             <label className="servers-create-public">
               <input
                 type="checkbox"

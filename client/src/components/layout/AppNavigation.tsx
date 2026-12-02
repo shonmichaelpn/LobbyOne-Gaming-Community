@@ -1,42 +1,18 @@
 import { Link } from "react-router-dom";
-import {
-  Home as HomeIcon,
-  LogOut,
-  Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Server,
-  Settings,
-  Shield,
-  Users,
-} from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
 
 import BrandLogo from "@/components/navigation/BrandLogo";
+import { APP_NAV_ITEMS, type AppPage } from "@/constants/nav";
+import { THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
+import { ThemeMenu } from "./ThemeMenu";
 
-export type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-export type ThemeOption = {
-  value: ThemeValue;
-  label: string;
-  color: string;
-};
-
-export const APP_THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
-
-export const APP_NAV_ITEMS = [
-  { to: "/home", label: "Home", icon: HomeIcon, page: "home" },
-  { to: "/servers", label: "Servers", icon: Server, page: "servers" },
-  { to: "/clans", label: "Clans", icon: Shield, page: "clans" },
-  { to: "/players", label: "Players", icon: Users, page: "players" },
-] as const;
+// Re-exported so existing imports keep working while pages move to @/constants.
+export { APP_NAV_ITEMS };
+export type { ThemeOption, ThemeValue };
+export const APP_THEMES = THEMES;
 
 type AppSidebarProps = {
-  activePage: (typeof APP_NAV_ITEMS)[number]["page"];
+  activePage: AppPage;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
   currentTheme: ThemeOption;
@@ -83,37 +59,12 @@ export function AppSidebar({
       </nav>
 
       <div className="home-sidebar-bottom">
-        <div className="home-theme-control">
-          <button
-            className="home-nav-link home-theme-trigger"
-            type="button"
-            aria-expanded={isThemeMenuOpen}
-            aria-controls="home-theme-menu"
-            onClick={onToggleThemeMenu}
-          >
-            <Palette aria-hidden="true" />
-            <span className="home-nav-label">Appearance</span>
-            <span className="home-theme-current">{currentTheme.label}</span>
-          </button>
-          <div className={`home-theme-popover${isThemeMenuOpen ? " open" : ""}`} id="home-theme-menu" role="menu" aria-label="Choose theme">
-            <span className="home-theme-menu-title">Choose theme</span>
-            {APP_THEMES.map(({ value, label, color }) => (
-              <button
-                key={value}
-                type="button"
-                role="menuitemradio"
-                className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
-                style={{ "--theme-option-color": color } as React.CSSProperties}
-                aria-checked={currentTheme.value === value}
-                onClick={() => onSelectTheme(value)}
-              >
-                <span className="home-theme-swatch" />
-                <span>{label}</span>
-                {currentTheme.value === value && <span className="home-theme-check" aria-hidden="true">✓</span>}
-              </button>
-            ))}
-          </div>
-        </div>
+        <ThemeMenu
+          currentTheme={currentTheme}
+          isOpen={isThemeMenuOpen}
+          onToggle={onToggleThemeMenu}
+          onSelect={onSelectTheme}
+        />
 
         <Link to="/settings" className="home-nav-link">
           <Settings aria-hidden="true" />
@@ -128,7 +79,7 @@ export function AppSidebar({
   );
 }
 
-export function AppMobileNav({ activePage }: { activePage: (typeof APP_NAV_ITEMS)[number]["page"] }) {
+export function AppMobileNav({ activePage }: { activePage: AppPage }) {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
       {APP_NAV_ITEMS.map(({ to, label, icon: Icon, page }) => (

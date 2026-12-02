@@ -5,6 +5,10 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
+import { APP_NAV_ITEMS } from "@/constants/nav";
+import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
+import { formatDayLabel, formatMessageTime, isSameDay } from "@/lib/date";
+import { renderMessageContent } from "@/lib/text";
 import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
@@ -13,7 +17,6 @@ import { ChatComposer, ChatJumpButton } from "@/components/chat/ChatComponents";
 import {
   ArrowLeft,
   Check,
-  Home as HomeIcon,
   LogOut,
   MessageSquare,
   Pencil,
@@ -22,9 +25,7 @@ import {
   PanelLeftOpen,
   Search,
   SendHorizonal,
-  Server,
   Settings,
-  Shield,
   Reply,
   Trash2,
   Users,
@@ -41,19 +42,6 @@ import "./Players.css";
 // ---------------------------------------------------------------------------
 
 type ViewTab = "friends" | "find-players";
-type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: typeof HomeIcon;
-}
-
-interface ThemeOption {
-  value: ThemeValue;
-  label: string;
-  color: string;
-}
 
 interface Friend {
   _id: string;
@@ -118,10 +106,7 @@ const toChatMessage = (message: DirectMessage, currentUserId: string): ChatMessa
   id: message._id,
   sender: getUserId(message.sender) === currentUserId ? "me" : "them",
   text: message.content,
-  time: new Date(message.createdAt).toLocaleTimeString([], {
-    hour: "numeric",
-    minute: "2-digit",
-  }),
+  time: formatMessageTime(message.createdAt),
   createdAt: message.createdAt,
   isEdited: message.isEdited,
   isDeleted: message.isDeleted,
@@ -148,44 +133,6 @@ const upsertChatMessage = (messages: ChatMessage[], nextMessage: ChatMessage) =>
 
 const GROUP_WINDOW_MS = 5 * 60 * 1000;
 const NEAR_BOTTOM_PX = 150;
-const URL_PATTERN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]])/g;
-
-const formatMessageTime = (date: string) =>
-  new Date(date).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-
-const isSameDay = (a: Date, b: Date) =>
-  a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-
-const formatDayLabel = (date: string) => {
-  const day = new Date(date);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-
-  if (isSameDay(day, today)) return "Today";
-  if (isSameDay(day, yesterday)) return "Yesterday";
-
-  return day.toLocaleDateString([], {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-    year: day.getFullYear() !== today.getFullYear() ? "numeric" : undefined,
-  });
-};
-
-// Turns plain http(s) links in a message into real links. Everything else stays
-// as plain text, so nothing a user types is ever treated as HTML.
-const renderMessageContent = (text: string) =>
-  text.split(URL_PATTERN).map((part, index) =>
-    index % 2 === 1 ? (
-      <a key={index} href={part} target="_blank" rel="noopener noreferrer nofollow">
-        {part}
-      </a>
-    ) : (
-      part
-    )
-  );
-
 // One entry per emoji: how many people used it, who they are, and whether you did.
 // In a DM there are only two people, so a reactor is either "You" or the friend.
 const getReactionSummary = (message: ChatMessage, currentUserId?: string, friendName = "Friend") => {
@@ -206,20 +153,6 @@ const getReactionSummary = (message: ChatMessage, currentUserId?: string, friend
 // ---------------------------------------------------------------------------
 // Static data (same nav + themes as Home)
 // ---------------------------------------------------------------------------
-
-const NAV_ITEMS: NavItem[] = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/servers", label: "Servers", icon: Server },
-  { to: "/clans", label: "Clans", icon: Shield },
-  { to: "/players", label: "Players", icon: Users },
-];
-
-const THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
 
 const FRIEND_TABS: { id: ViewTab; label: string }[] = [
   { id: "friends", label: "Friends" },
@@ -267,7 +200,7 @@ export function Sidebar({
       </div>
 
       <nav className="home-navigation">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} className={`home-nav-link${to === "/players" ? " active" : ""}`}>
             <Icon aria-hidden="true" />
             <span className="home-nav-label">{label}</span>
@@ -331,7 +264,7 @@ export function Sidebar({
 export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className={to === "/players" ? "active" : undefined}>
           <Icon aria-hidden="true" />
           <span>{label}</span>
@@ -379,7 +312,7 @@ function Players() {
   const initialScrollRef = useRef<string | null>(null);
   const previousCountRef = useRef(0);
 
-  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const currentTheme = getThemeOption(theme);
 
   useEffect(() => {
     const loadFriends = async () => {

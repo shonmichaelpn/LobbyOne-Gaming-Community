@@ -2180,6 +2180,10 @@
   text-align: center;
 }
 
+.clans-empty-card-create-open {
+  width: min(100%, 1040px);
+}
+
 .clans-empty-icon {
   width: 68px;
   height: 68px;
@@ -2275,6 +2279,19 @@
   gap: 14px;
   margin-top: 24px;
   text-align: left;
+}
+
+@media (min-width: 901px) {
+  .clans-create-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .clans-create-form > label:nth-child(3),
+  .clans-create-form-grid,
+  .clans-create-form-error,
+  .clans-create-form > button {
+    grid-column: 1 / -1;
+  }
 }
 
 .clans-create-form label {

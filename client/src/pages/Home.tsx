@@ -5,13 +5,14 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@/context/AuthContext";
 import { useClan } from "@/context/ClanContext";
 import { useTheme } from "@/context/ThemeContext";
+import { APP_NAV_ITEMS } from "@/constants/nav";
+import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
 
 import BrandLogo from "@/components/navigation/BrandLogo";
 import {
   ChevronLeft,
   ChevronRight,
   Palette,
-  Home as HomeIcon,
   LogOut,
   MessageSquare,
   PanelLeftClose,
@@ -29,12 +30,6 @@ import "./Home.css";
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
-
-interface NavItem {
-  to: string;
-  label: string;
-  icon: typeof HomeIcon;
-}
 
 interface QuickAction {
   to: string;
@@ -66,31 +61,9 @@ interface FeaturedGame {
   image: string;
 }
 
-type ThemeValue = "neon-blue" | "light" | "dark" | "neon-red";
-
-interface ThemeOption {
-  value: ThemeValue;
-  label: string;
-  color: string;
-}
-
 // ---------------------------------------------------------------------------
 // Static data
 // ---------------------------------------------------------------------------
-
-const NAV_ITEMS: NavItem[] = [
-  { to: "/home", label: "Home", icon: HomeIcon },
-  { to: "/servers", label: "Servers", icon: Server },
-  { to: "/clans", label: "Clans", icon: Shield },
-  { to: "/players", label: "Players", icon: Users },
-];
-
-const THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
-  { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
-  { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
-  { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },
-];
 
 const QUICK_ACTIONS: QuickAction[] = [
   { to: "/servers/explore", icon: Search, title: "Find a Server", description: "Discover servers and start playing." },
@@ -174,7 +147,7 @@ export function Sidebar({
       </div>
 
       <nav className="home-navigation">
-        {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <Link key={to} to={to} className={`home-nav-link${to === "/home" ? " active" : ""}`}>
             <Icon aria-hidden="true" />
             <span className="home-nav-label">{label}</span>
@@ -528,7 +501,7 @@ function DashboardGrid({
 export function MobileNav() {
   return (
     <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
         <Link key={to} to={to} className={to === "/home" ? "active" : undefined}>
           <Icon aria-hidden="true" />
           <span>{label}</span>
@@ -593,7 +566,7 @@ function Home() {
     };
   }, []);
 
-  const currentTheme = THEMES.find(({ value }) => value === theme) ?? THEMES[0];
+  const currentTheme = getThemeOption(theme);
 
   const selectTheme = (value: ThemeValue) => {
     void setTheme(value);
