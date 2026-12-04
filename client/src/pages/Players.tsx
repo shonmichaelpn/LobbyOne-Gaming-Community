@@ -9,6 +9,7 @@ import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 import AppShell from "@/components/layout/AppShell";
 import {
   ChatComposer,
+  getChatAccentIndex,
   ChatJumpButton,
   ChatMessageRow,
   ChatReactionPicker,
@@ -791,6 +792,7 @@ function Players() {
 
                               <ChatMessageRow
                                 id={`dm-message-${message.id}`}
+                                accentIndex={getChatAccentIndex(currentMessages.map((item) => item.sender === "me" ? user?.id ?? "me" : selectedFriend._id), index)}
                                 className={rowClass}
                                 avatarClassName="players-message-avatar"
                                 avatarSpacerClassName="players-message-avatar-spacer"

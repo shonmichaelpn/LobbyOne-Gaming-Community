@@ -1,14 +1,17 @@
 import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  Home as HomeIcon,
+  LayoutGrid,
   Check,
+  Globe,
+  Lock,
   MessageSquare,
   Pencil,
   Search,
   Send,
   Server,
   Settings,
+  Sparkles,
   Users,
   Hash,
   Bell,
@@ -19,6 +22,10 @@ import {
   Trash2,
   Volume2,
   X,
+  Activity,
+  Radio,
+  UserRoundCheck,
+  Link2,
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
@@ -30,6 +37,7 @@ import MobilePageHeader from "@/components/navigation/MobilePageHeader";
 import AppShell from "@/components/layout/AppShell";
 import {
   ChatComposer,
+  getChatAccentIndex,
   ChatJumpButton,
   ChatMessageRow,
   ChatReplyPreview,
@@ -143,8 +151,8 @@ const mapServerMessage = (message: ServerMessagePayload, userId?: string): Serve
 // Static data (same nav + themes as Home)
 // ---------------------------------------------------------------------------
 
-const LEFT_NAV_ITEMS: { id: ViewSection; label: string; icon: typeof HomeIcon }[] = [
-  { id: "overview", label: "Overview", icon: HomeIcon },
+const LEFT_NAV_ITEMS: { id: ViewSection; label: string; icon: typeof LayoutGrid }[] = [
+  { id: "overview", label: "Overview", icon: LayoutGrid },
   { id: "chat", label: "Chat", icon: MessageSquare },
   { id: "members", label: "Members", icon: Users },
   { id: "settings", label: "Settings", icon: Settings },
@@ -175,6 +183,7 @@ function Servers() {
   const [settingsMessage, setSettingsMessage] = useState<string | null>(null);
   const [isRegeneratingInvite, setIsRegeneratingInvite] = useState(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
   const [memberActionId, setMemberActionId] = useState<string | null>(null);
   const [memberActionError, setMemberActionError] = useState<string | null>(null);
   const [serverLoadError, setServerLoadError] = useState<string | null>(null);
@@ -208,6 +217,7 @@ function Servers() {
     (message: ServerChatMessage) => Boolean(message.own) || message.user._id === user?.id,
     [user?.id],
   );
+
   const {
     isAtBottom,
     unseenCount,
@@ -987,6 +997,12 @@ function Servers() {
                 >
                   <item.icon aria-hidden="true" />
                   <span>{item.label}</span>
+                  {item.id === "chat" && textChannels.length > 0 && (
+                    <small className="servers-content-nav-count">{textChannels.length}</small>
+                  )}
+                  {item.id === "members" && selectedServer && (
+                    <small className="servers-content-nav-count members">{selectedServer.members?.length ?? selectedServer.memberCount ?? 0}</small>
+                  )}
                 </button>
               ))}
             </div>
@@ -1155,41 +1171,147 @@ function Servers() {
                   >
                     <ArrowLeft aria-hidden="true" />
                   </button>
-                  <div>
+                  <div className="servers-section-header-copy">
                     <h2>Server overview</h2>
                     <p>Details and activity for this community.</p>
                   </div>
                 </header>
+
                 {selectedServer.banner && (
                   <div className="servers-overview-banner">
                     <img src={selectedServer.banner} alt="" />
                   </div>
                 )}
+
                 <section className="servers-overview-card">
-                  <div className="servers-overview-identity">
-                    <div className="servers-overview-icon">
-                      {selectedServer.icon ? <img src={selectedServer.icon} alt="" /> : <Server aria-hidden="true" />}
+                  <div className="servers-overview-top">
+                    <div className="servers-overview-identity">
+                      <div className="servers-overview-icon">
+                        {selectedServer.icon ? (
+                          <img src={selectedServer.icon} alt="" />
+                        ) : (
+                          <Server aria-hidden="true" />
+                        )}
+                      </div>
+                      <div className="servers-overview-title-wrap">
+                        <div className="servers-overview-title-row">
+                          <h3>{selectedServer.name}</h3>
+                          <span className="servers-overview-badge">
+                            <Sparkles aria-hidden="true" />
+                            {selectedServer.isPublic ? "Verified server" : "Private server"}
+                          </span>
+                        </div>
+                        <p>{selectedServer.description || "This server hasn't added a description yet."}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h3>{selectedServer.name}</h3>
-                      <p>{selectedServer.description || "This server hasn't added a description yet."}</p>
-                    </div>
+
+                    {selectedServer.inviteCode && (
+                      <button
+                        type="button"
+                        className="servers-copy-invite-btn"
+                        onClick={() => {
+                          void navigator.clipboard.writeText(selectedServer.inviteCode!);
+                          setCopiedInvite(true);
+                          window.setTimeout(() => setCopiedInvite(false), 2000);
+                        }}
+                      >
+                        {copiedInvite ? <Check aria-hidden="true" /> : <Link2 aria-hidden="true" />}
+                        <span>{copiedInvite ? "Copied!" : "Copy invite"}</span>
+                      </button>
+                    )}
                   </div>
+
                   <dl className="servers-overview-stats">
-                    <div>
-                      <dt>Members</dt>
-                      <dd>{selectedServer.members?.length ?? selectedServer.memberCount ?? 0}</dd>
+                    <div className="servers-stat-tile members">
+                      <dt><UserRoundCheck aria-hidden="true" />Members</dt>
+                      <dd className="servers-stat-value-row">
+                        <span>{selectedServer.members?.length ?? selectedServer.memberCount ?? 0}</span>
+                        <small className="servers-stat-pill online">● {onlineMembers.length} online now</small>
+                      </dd>
                     </div>
-                    <div>
-                      <dt>Visibility</dt>
-                      <dd>{selectedServer.isPublic ? "Public" : "Private"}</dd>
+                    <div className="servers-stat-tile visibility">
+                      <dt>{selectedServer.isPublic ? <Globe aria-hidden="true" /> : <Lock aria-hidden="true" />}Visibility</dt>
+                      <dd className="servers-stat-value-row">
+                        <span>{selectedServer.isPublic ? "Public" : "Private"}</span>
+                        <small className="servers-stat-note">{selectedServer.isPublic ? "Open directory" : "Invite only"}</small>
+                      </dd>
                     </div>
-                    <div>
-                      <dt>Channels</dt>
-                      <dd>{channels.length}</dd>
+                    <div className="servers-stat-tile channels">
+                      <dt><Hash aria-hidden="true" />Channels</dt>
+                      <dd className="servers-stat-value-row">
+                        <span>{channels.length}</span>
+                        <small className="servers-stat-note">Text &amp; voice</small>
+                      </dd>
                     </div>
                   </dl>
                 </section>
+
+                <div className="servers-overview-subgrid">
+                  <section className="servers-subcard">
+                    <div className="servers-subcard-header">
+                      <h4><Radio aria-hidden="true" />Active Channels</h4>
+                      <span className="servers-subcard-total">{channels.length} total</span>
+                    </div>
+                    <div className="servers-subcard-channels">
+                      {textChannels.length > 0 ? (
+                        textChannels.slice(0, 4).map((channel) => (
+                          <button
+                            key={channel._id}
+                            type="button"
+                            className="servers-quick-channel-row"
+                            onClick={() => {
+                              setSelectedChannelId(channel._id);
+                              setActiveSection("chat");
+                              setIsMobileChatOpen(true);
+                            }}
+                          >
+                            <div className="servers-quick-channel-left">
+                              <span className="servers-quick-channel-hash">
+                                <Hash aria-hidden="true" />
+                              </span>
+                              <div>
+                                <strong>{channel.name}</strong>
+                                <span>{channel.type === "voice" ? "Voice channel" : "Community discussion"}</span>
+                              </div>
+                            </div>
+                            <ArrowRight className="servers-quick-channel-arrow" aria-hidden="true" />
+                          </button>
+                        ))
+                      ) : (
+                        <p className="servers-subcard-empty">No text channels configured yet.</p>
+                      )}
+                    </div>
+                  </section>
+
+                  <section className="servers-subcard">
+                    <div className="servers-subcard-header">
+                      <h4><Activity aria-hidden="true" />Recent Activity</h4>
+                      <span className="servers-subcard-total">Live feed</span>
+                    </div>
+                    <div className="servers-subcard-roster servers-activity-list">
+                      {(selectedServer.members ?? []).slice(0, 3).map((member, index) => {
+                        const status = member.status ?? "offline";
+                        const name = member.displayName || member.username;
+                        return (
+                          <div key={member._id} className="servers-roster-row">
+                            <div className={`servers-member-avatar ${status}`}>
+                              {member.avatar ? <img src={member.avatar} alt="" /> : name.charAt(0).toUpperCase()}
+                            </div>
+                            <div className="servers-roster-meta">
+                              <strong>{index === 0 ? `${name} is active in #${textChannels[0]?.name ?? "general"}` : `${name} joined ${selectedServer.name}`}</strong>
+                              <span>{index === 0 ? "Just now" : "Recently"}</span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                      {(selectedServer.members ?? []).length === 0 && <p className="servers-subcard-empty">Activity will appear as your community gets talking.</p>}
+                    </div>
+                    <div className="servers-server-meta">
+                      <span>Region<strong>Global</strong></span>
+                      <span>Server ID<strong>#{selectedServer._id.slice(-6).toUpperCase()}</strong></span>
+                    </div>
+                  </section>
+                </div>
               </div>
             ) : (
               <div className="servers-empty-page" role="status">Loading server details...</div>
@@ -1501,6 +1623,7 @@ function Servers() {
 
                       <ChatMessageRow
                         id={`server-message-${message._id}`}
+                        accentIndex={getChatAccentIndex(serverMessages.map((item) => item.user._id), index)}
                         className={rowClass}
                         avatarClassName="servers-message-avatar"
                         avatarSpacerClassName="servers-message-avatar-spacer"

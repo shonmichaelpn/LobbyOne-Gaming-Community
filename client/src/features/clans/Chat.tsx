@@ -5,7 +5,7 @@ import { useSocket } from "@/socket/SocketProvider";
 import { formatDayLabel, formatMessageTime } from "@/lib/date";
 import { renderMessageContent } from "@/lib/text";
 import { getMessageGrouping, useChatScroll } from "@/lib/chat";
-import { ChatComposer, ChatJumpButton, ChatMessageRow, ChatReactionPicker, ChatReactionList, ChatReplyBar, ChatReplyPreview, ChatSendFailure } from "@/components/chat/ChatComponents";
+import { ChatComposer, ChatJumpButton, ChatMessageRow, ChatReactionPicker, ChatReactionList, ChatReplyBar, ChatReplyPreview, ChatSendFailure, getChatAccentIndex } from "@/components/chat/ChatComponents";
 import { Hash, Menu, MoreVertical, Pencil, Reply as ReplyIcon, Search, Trash2, X } from "lucide-react";
 import type { ClanMessage } from "./types";
 
@@ -480,6 +480,7 @@ export default function ChatArea({ onOpenPanel }: { onOpenPanel: () => void }) {
 
                   <ChatMessageRow
                     id={`clan-msg-${msg._id}`}
+                    accentIndex={getChatAccentIndex(messages.map((item) => item.sender._id), index)}
                     className={rowClass}
                     avatarClassName="clans-message-avatar"
                     avatarSpacerClassName="clans-message-avatar-spacer"

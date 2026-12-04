@@ -11,15 +11,15 @@
 ===================================================== */
 
 :root {
-  --theme-bg: #0d1117;
-  --theme-bg-secondary: #0a0c10;
+  --theme-bg: #070b10;
+  --theme-bg-secondary: #0a0f16;
 
-  --theme-surface: #161b22;
-  --theme-surface-hover: #1f2530;
+  --theme-surface: #0f1620;
+  --theme-surface-hover: #16202e;
 
-  --theme-primary: #58a6ff;
+  --theme-primary: #38bdf8;
   --theme-secondary: #22d3ee;
-  --theme-accent: #f778ba;
+  --theme-accent: #818cf8;
 
   --theme-text: #f0f6fc;
   --theme-text-secondary: #c9d1d9;
@@ -27,26 +27,26 @@
   --theme-text-nav: #9da7b3;
 
   --theme-border: rgba(255, 255, 255, 0.08);
-  --theme-border-soft: rgba(255, 255, 255, 0.05);
-  --theme-border-subtle: rgba(255, 255, 255, 0.05);
+  --theme-border-soft: rgba(255, 255, 255, 0.06);
+  --theme-border-subtle: rgba(255, 255, 255, 0.04);
 
-  --theme-success: #3fb950;
+  --theme-success: #34d399;
   --theme-danger: #f85149;
 
   --theme-gradient: linear-gradient(
     135deg,
-    #58a6ff,
+    #38bdf8,
     #22d3ee
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #58a6ff,
-    #f778ba
+    #38bdf8,
+    #818cf8
   );
 
-  --theme-glow-primary: rgba(88, 166, 255, 0.22);
-  --theme-glow-secondary: rgba(34, 211, 238, 0.16);
+  --theme-glow-primary: rgba(56, 189, 248, 0.18);
+  --theme-glow-secondary: rgba(34, 211, 238, 0.14);
 
   --theme-radius-sm: 8px;
   --theme-radius-md: 12px;

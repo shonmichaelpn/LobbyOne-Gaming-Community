@@ -2,6 +2,38 @@ import type { ReactNode } from "react";
 import { ArrowDown, Send, X } from "lucide-react";
 import "@/styles/chat.css";
 
+const CHAT_ACCENT_COUNT = 5;
+
+/**
+ * Allocates palette positions by first appearance in a conversation. This keeps
+ * the first five speakers visually distinct and prevents adjacent new speakers
+ * from receiving the same color.
+ */
+export function getChatAccentIndex(senderIds: string[], messageIndex: number) {
+  const assigned = new Map<string, number>();
+  let previousAccent = -1;
+
+  for (let index = 0; index <= messageIndex; index += 1) {
+    const senderId = senderIds[index];
+    let accent = assigned.get(senderId);
+
+    if (accent === undefined) {
+      const used = new Set(assigned.values());
+      accent = Array.from({ length: CHAT_ACCENT_COUNT }, (_, candidate) => candidate)
+        .find((candidate) => !used.has(candidate) && candidate !== previousAccent);
+
+      if (accent === undefined) {
+        accent = (previousAccent + 1) % CHAT_ACCENT_COUNT;
+      }
+      assigned.set(senderId, accent);
+    }
+
+    previousAccent = accent;
+  }
+
+  return previousAccent < 0 ? 0 : previousAccent;
+}
+
 export function ChatReplyBar({
   className,
   contentClass,
@@ -112,6 +144,8 @@ export function ChatMessageRow({
   bubbleClassName,
   afterBubble,
   children,
+  accentSeed,
+  accentIndex,
 }: {
   id: string;
   className: string;
@@ -127,19 +161,28 @@ export function ChatMessageRow({
   bubbleClassName?: string;
   afterBubble?: ReactNode;
   children: ReactNode;
+  /** Stable sender identifier used to assign a consistent chat accent. */
+  accentSeed?: string;
+  /** Conversation-assigned accent position. Takes precedence over accentSeed. */
+  accentIndex?: number;
 }) {
+  const seededAccentIndex = accentSeed
+    ? Array.from(accentSeed).reduce((total, character) => total + character.charCodeAt(0), 0) % 6
+    : 0;
+  const resolvedAccentIndex = accentIndex ?? seededAccentIndex;
+
   return (
-    <div id={id} className={className}>
+    <div id={id} className={`chat-message-row chat-accent-${resolvedAccentIndex} ${className}`}>
       {showAvatar ? (
-        <div className={avatarClassName} aria-hidden="true">{avatar}</div>
+        <div className={`chat-message-avatar ${avatarClassName}`} aria-hidden="true">{avatar}</div>
       ) : showAvatarSpacer ? (
-        <div className={avatarSpacerClassName} aria-hidden="true" />
+        <div className={`chat-message-avatar-spacer ${avatarSpacerClassName}`} aria-hidden="true" />
       ) : null}
       {contentClassName ? (
-        <div className={contentClassName}>
+        <div className={`chat-message-content ${contentClassName}`}>
           {!toolbarInsideBubble && toolbar}
-          {header}
-          <div className={bubbleClassName} tabIndex={0}>
+          {header && <div className="chat-message-meta">{header}</div>}
+          <div className={`chat-message-bubble${bubbleClassName ? ` ${bubbleClassName}` : ""}`} tabIndex={0}>
             {children}
             {toolbarInsideBubble && toolbar}
           </div>
