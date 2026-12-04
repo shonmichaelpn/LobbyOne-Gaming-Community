@@ -6,6 +6,10 @@ import type { AppPage } from "@/constants/nav";
 import { getThemeOption, type ThemeValue } from "@/constants/themes";
 import { AppMobileNav, AppSidebar } from "./AppNavigation";
 
+// The shell (sidebar, topbar, page grid) is styled in layout.css. Importing it here
+// means every page that uses AppShell gets those styles, wherever it is loaded from.
+import "@/styles/layout.css";
+
 type AppShellProps = {
   activePage: AppPage;
   /** Extra class on the page wrapper, e.g. "clans-page". */
@@ -27,7 +31,7 @@ export default function AppShell({ activePage, className = "", children }: AppSh
     setIsThemeMenuOpen(false);
   };
 
-  const classes = ["home-page", className, isCollapsed ? "sidebar-collapsed" : ""]
+  const classes = ["app-page", className, isCollapsed ? "sidebar-collapsed" : ""]
     .filter(Boolean)
     .join(" ");
 

@@ -421,86 +421,27 @@
   height: 16px;
 }
 
-.servers-directory-page {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: clamp(24px, 4vw, 48px);
-}
 
-.servers-directory-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-  align-items: end;
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto 28px;
-}
 
-.servers-directory-back {
-  grid-column: 1 / -1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  color: var(--text-dim);
-  font-size: 13px;
-  text-decoration: none;
-}
 
-.servers-directory-back:hover {
-  color: var(--text-primary);
-}
 
-.servers-directory-back svg {
-  width: 18px;
-  height: 18px;
-}
 
-.servers-directory-header h1 {
-  margin: 0 0 6px;
-  font-family: "Orbitron", sans-serif;
-  font-size: clamp(24px, 4vw, 34px);
-}
 
-.servers-directory-header p {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: 14px;
-}
 
-.servers-directory-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--theme-surface) 82%, transparent);
-  color: var(--text-dim);
-}
 
-.servers-directory-search svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
 
-.servers-directory-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-}
 
-.servers-directory-search input::placeholder {
-  color: var(--text-dim);
-}
+
+
+
+
+
+
+
+
+
+
+
 
 .servers-directory-grid {
   display: grid;
@@ -1476,164 +1417,6 @@
 }
 
 
-/* Composer */
-
-.servers-composer {
-  position: relative;
-  padding: 16px 24px 18px;
-  border-top: 1px solid var(--border-soft);
-  background: color-mix(in srgb, var(--theme-bg) 80%, transparent);
-  backdrop-filter: blur(16px);
-}
-
-.servers-composer-context {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  padding: 8px 12px;
-  border-left: 3px solid var(--theme-primary);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--theme-primary) 9%, transparent);
-}
-
-.servers-composer-context div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 2px;
-}
-
-.servers-composer-context strong {
-  color: var(--text-primary);
-  font-size: 12px;
-}
-
-.servers-composer-context span {
-  overflow: hidden;
-  color: var(--text-dim);
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.servers-composer-context button {
-  display: grid;
-  width: 28px;
-  height: 28px;
-  flex: 0 0 auto;
-  place-items: center;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--text-nav);
-  cursor: pointer;
-}
-
-.servers-composer-context button:hover {
-  background: var(--theme-surface-hover);
-  color: var(--text-primary);
-}
-
-.servers-composer-context svg {
-  width: 16px;
-  height: 16px;
-}
-
-.servers-send-error {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--theme-danger) 14%, transparent);
-  color: var(--theme-danger);
-  font-size: 13px;
-}
-
-.servers-input-wrapper {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--theme-surface) 92%, transparent);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.servers-input-wrapper:focus-within {
-  border-color: var(--theme-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-primary) 15%, transparent);
-}
-
-.servers-message-input {
-  flex: 1;
-  min-width: 0;
-  min-height: 20px;
-  max-height: 140px;
-  display: block;
-  padding: 8px 0;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-  overflow-y: auto;
-  scrollbar-width: none;
-  resize: none;
-}
-
-.servers-message-input::-webkit-scrollbar {
-  display: none;
-}
-
-.servers-message-input::placeholder {
-  color: var(--text-dim);
-}
-
-.servers-message-input:focus {
-  outline: none;
-}
-
-.servers-send-button {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent-gradient);
-  color: #fff;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-}
-
-.servers-send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary) 30%, transparent);
-}
-
-.servers-send-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.servers-send-button svg {
-  width: 18px;
-  height: 18px;
-}
-
-.servers-composer-hint {
-  margin: 6px 4px 0;
-  color: var(--text-dim);
-  font-size: 11px;
-}
-
-
 /* Right panel: members */
 
 .servers-right-panel {
@@ -1920,22 +1703,15 @@
 
 /* Mobile */
 @media (max-width: 700px) {
-  /* Home.css hides the sidebar and shows the bottom nav; keep everything clear of it */
+  /* layout.css hides the sidebar and shows the bottom nav; keep everything clear of it */
   .servers-main-panel {
     display: flex;
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
 
-  .servers-directory-page {
-    padding: 20px 16px;
-    padding-bottom: calc(20px + env(safe-area-inset-bottom));
-  }
 
-  .servers-directory-header {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    margin-bottom: 20px;
-  }
+
+
 
   .servers-section-menu {
     display: none;
@@ -1965,9 +1741,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .servers-directory-back {
-    grid-column: auto;
-  }
+
 
   .servers-drawer-backdrop {
     bottom: calc(72px + env(safe-area-inset-bottom));
@@ -2227,32 +2001,18 @@
     bottom: 12px;
   }
 
-  .servers-composer {
-    padding: 10px 12px 12px;
-  }
 
-  .servers-composer-context {
-    margin-bottom: 8px;
-  }
 
-  .servers-input-wrapper {
-    gap: 8px;
-    padding: 6px 6px 6px 12px;
-  }
+
+
+
 
   /* 16px stops iOS from zooming the page when the box is focused */
-  .servers-message-input {
-    font-size: 16px;
-    scrollbar-width: none;
-  }
 
-  .servers-message-input::-webkit-scrollbar {
-    display: none;
-  }
 
-  .servers-composer-hint {
-    display: none;
-  }
+
+
+
 }
 
 

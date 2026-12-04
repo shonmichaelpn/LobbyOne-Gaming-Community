@@ -7,4 +7,4 @@ export const APP_NAV_ITEMS = [
   { to: "/players", label: "Players", icon: Users, page: "players" },
 ] as const;
 
-export type AppPage = (typeof APP_NAV_ITEMS)[number]["page"];
+export type AppPage = (typeof APP_NAV_ITEMS)[number]["page"] | "settings";

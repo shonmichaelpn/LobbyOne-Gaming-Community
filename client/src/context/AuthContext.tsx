@@ -4,6 +4,7 @@ import {
   useState,
   useEffect,
 } from "react";
+import { fetchJson } from "@/lib/fetchJson";
 
 type User = {
   id: string;
@@ -71,14 +72,12 @@ export const AuthProvider = ({
 
   const logout = async () => {
     try {
-      const response = await fetch("/api/auth/logout", {
+      const { response, data } = await fetchJson<{ message?: string }>("/api/auth/logout", {
         method: "POST",
         credentials: "include",
       });
 
       if (!response.ok) {
-        const data = await response.json().catch(() => null);
-
         throw new Error(
           data?.message || "Logout failed"
         );

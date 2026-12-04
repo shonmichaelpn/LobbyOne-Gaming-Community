@@ -1,28 +1,6 @@
 import type { ReactNode } from "react";
 import { ArrowDown, Send, X } from "lucide-react";
-
-type ChatHeaderProps = {
-  className: string;
-  icon?: ReactNode;
-  title: ReactNode;
-  subtitle?: ReactNode;
-  actions?: ReactNode;
-  leading?: ReactNode;
-};
-
-export function ChatHeader({ className, icon, title, subtitle, actions, leading }: ChatHeaderProps) {
-  return (
-    <header className={className}>
-      {leading}
-      {icon}
-      <div className={`${className}-identity`}>
-        {typeof title === "string" ? <h2>{title}</h2> : title}
-        {subtitle && <span>{subtitle}</span>}
-      </div>
-      {actions && <div className={`${className}-actions`}>{actions}</div>}
-    </header>
-  );
-}
+import "@/styles/chat.css";
 
 export function ChatReplyBar({
   className,
@@ -55,13 +33,6 @@ export function ChatReplyBar({
 }
 
 export function ChatComposer({
-  className,
-  containerClass,
-  wrapperClass,
-  inputClass,
-  sendClass,
-  errorClass,
-  hintClass,
   context,
   error,
   value,
@@ -76,13 +47,6 @@ export function ChatComposer({
   onSend,
   onEscape,
 }: {
-  className: string;
-  containerClass?: string;
-  wrapperClass?: string;
-  inputClass?: string;
-  sendClass?: string;
-  errorClass?: string;
-  hintClass?: string;
   context?: ReactNode;
   error?: ReactNode;
   value: string;
@@ -97,22 +61,15 @@ export function ChatComposer({
   onSend: () => void;
   onEscape?: () => void;
 }) {
-  const resolvedContainerClass = containerClass ?? `${className}-container`;
-  const resolvedWrapperClass = wrapperClass ?? `${className}-input-wrapper`;
-  const resolvedInputClass = inputClass ?? `${className}-input`;
-  const resolvedSendClass = sendClass ?? `${className}-send`;
-  const resolvedErrorClass = errorClass ?? `${className}-error`;
-  const resolvedHintClass = hintClass ?? `${className}-hint`;
-
   return (
-    <div className={resolvedContainerClass}>
+    <div className="chat-composer">
       {context}
-      {error && <p className={resolvedErrorClass} role="alert">{error}</p>}
-      <div className={resolvedWrapperClass}>
+      {error && <p className="chat-composer-error" role="alert">{error}</p>}
+      <div className="chat-composer-input-wrapper">
         <textarea
           ref={inputRef}
           rows={1}
-          className={resolvedInputClass}
+          className="chat-composer-input"
           value={value}
           placeholder={placeholder}
           aria-label={ariaLabel}
@@ -127,7 +84,7 @@ export function ChatComposer({
         />
         <button
           type="button"
-          className={resolvedSendClass}
+          className="chat-composer-send"
           aria-label={sendLabel}
           disabled={disabled}
           onClick={onSend}
@@ -135,7 +92,60 @@ export function ChatComposer({
           {sendIcon ?? <Send aria-hidden="true" />}
         </button>
       </div>
-      {hint && <p className={resolvedHintClass}>{hint}</p>}
+      {hint && <p className="chat-composer-hint">{hint}</p>}
+    </div>
+  );
+}
+
+export function ChatMessageRow({
+  id,
+  className,
+  avatarClassName,
+  avatarSpacerClassName,
+  avatar,
+  showAvatar,
+  showAvatarSpacer,
+  contentClassName,
+  header,
+  toolbar,
+  toolbarInsideBubble = false,
+  bubbleClassName,
+  afterBubble,
+  children,
+}: {
+  id: string;
+  className: string;
+  avatarClassName: string;
+  avatarSpacerClassName: string;
+  avatar?: ReactNode;
+  showAvatar: boolean;
+  showAvatarSpacer: boolean;
+  contentClassName?: string;
+  header?: ReactNode;
+  toolbar?: ReactNode;
+  toolbarInsideBubble?: boolean;
+  bubbleClassName?: string;
+  afterBubble?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div id={id} className={className}>
+      {showAvatar ? (
+        <div className={avatarClassName} aria-hidden="true">{avatar}</div>
+      ) : showAvatarSpacer ? (
+        <div className={avatarSpacerClassName} aria-hidden="true" />
+      ) : null}
+      {contentClassName ? (
+        <div className={contentClassName}>
+          {!toolbarInsideBubble && toolbar}
+          {header}
+          <div className={bubbleClassName} tabIndex={0}>
+            {children}
+            {toolbarInsideBubble && toolbar}
+          </div>
+          {afterBubble}
+        </div>
+      ) : children}
     </div>
   );
 }
@@ -154,5 +164,121 @@ export function ChatJumpButton({
       <ArrowDown aria-hidden="true" />
       {unseenCount > 0 ? `${unseenCount} new ${unseenCount === 1 ? "message" : "messages"}` : "Jump to latest"}
     </button>
+  );
+}
+
+export function ChatReplyPreview({
+  className,
+  title,
+  content,
+  onJump,
+}: {
+  className: string;
+  title: ReactNode;
+  content: string;
+  onJump?: () => void;
+}) {
+  const contentMarkup = (
+    <>
+      <small>{title}</small>
+      <span>{content}</span>
+    </>
+  );
+
+  return onJump ? (
+    <button type="button" className={className} onClick={onJump}>
+      {contentMarkup}
+    </button>
+  ) : (
+    <div className={className}>{contentMarkup}</div>
+  );
+}
+
+export function ChatReactionList({
+  className,
+  buttonClassName,
+  reactions,
+  disabled = false,
+  onToggle,
+}: {
+  className: string;
+  buttonClassName: string;
+  reactions: { emoji: string; count: number; names: string[]; reacted: boolean }[];
+  disabled?: boolean;
+  onToggle: (emoji: string) => void;
+}) {
+  return (
+    <div className={className}>
+      {reactions.map(({ emoji, count, names, reacted }) => (
+        <button
+          key={emoji}
+          type="button"
+          className={`${buttonClassName}${reacted ? " active" : ""}`}
+          title={names.join(", ")}
+          aria-pressed={reacted}
+          aria-label={`${emoji} ${count}`}
+          disabled={disabled}
+          onClick={() => onToggle(emoji)}
+        >
+          <span aria-hidden="true">{emoji}</span>
+          <span>{count}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function ChatReactionPicker({
+  className,
+  activeClassName = "active",
+  emojis,
+  isActive,
+  getAriaLabel,
+  onToggle,
+}: {
+  className: string;
+  activeClassName?: string;
+  emojis: string[];
+  isActive: (emoji: string) => boolean;
+  getAriaLabel: (emoji: string, active: boolean) => string;
+  onToggle: (emoji: string) => void;
+}) {
+  return (
+    <>
+      {emojis.map((emoji) => {
+        const active = isActive(emoji);
+
+        return (
+          <button
+            key={emoji}
+            type="button"
+            className={`${className}${active ? ` ${activeClassName}` : ""}`}
+            aria-label={getAriaLabel(emoji, active)}
+            aria-pressed={active}
+            onClick={() => onToggle(emoji)}
+          >
+            {emoji}
+          </button>
+        );
+      })}
+    </>
+  );
+}
+
+export function ChatSendFailure({
+  className,
+  onRetry,
+  onDiscard,
+}: {
+  className: string;
+  onRetry: () => void;
+  onDiscard: () => void;
+}) {
+  return (
+    <div className={className} role="alert">
+      <span>Not sent.</span>
+      <button type="button" onClick={onRetry}>Retry</button>
+      <button type="button" onClick={onDiscard}>Remove</button>
+    </div>
   );
 }

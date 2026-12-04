@@ -523,7 +523,7 @@
   font-size: 11px;
 }
 
-.clans-reply-preview p {
+.clans-reply-preview span {
   display: -webkit-box;
   margin: 2px 0 0;
   overflow: hidden;
@@ -929,99 +929,6 @@
 }
 
 
-/* Composer */
-
-.clans-message-input-container {
-  padding: 16px 24px 18px;
-  border-top: 1px solid var(--border-soft);
-  background: color-mix(in srgb, var(--theme-bg) 80%, transparent);
-  backdrop-filter: blur(16px);
-}
-
-.clans-send-error {
-  margin: 0 0 10px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--theme-danger) 14%, transparent);
-  color: var(--theme-danger);
-  font-size: 13px;
-}
-
-.clans-input-wrapper {
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  padding: 8px 8px 8px 16px;
-  border: 1px solid var(--border-soft);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--theme-surface) 92%, transparent);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-}
-
-.clans-input-wrapper:focus-within {
-  border-color: var(--theme-primary);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-primary) 15%, transparent);
-}
-
-.clans-message-input {
-  flex: 1;
-  min-width: 0;
-  max-height: 140px;
-  padding: 8px 0;
-  border: none;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.45;
-  resize: none;
-}
-
-.clans-message-input::placeholder {
-  color: var(--text-dim);
-}
-
-.clans-message-input:focus {
-  outline: none;
-}
-
-.clans-send-button {
-  width: 36px;
-  height: 36px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent-gradient);
-  color: #fff;
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
-}
-
-.clans-send-button:hover:not(:disabled) {
-  transform: scale(1.05);
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--theme-primary) 30%, transparent);
-}
-
-.clans-send-button:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.clans-send-button svg {
-  width: 18px;
-  height: 18px;
-}
-
-.clans-composer-hint {
-  margin: 6px 4px 0;
-  color: var(--text-dim);
-  font-size: 11px;
-}
-
 @media (max-width: 700px) {
   .clans-message-content {
     max-width: 85%;
@@ -1032,12 +939,8 @@
     padding-left: 20px;
   }
 
-  .clans-composer-hint {
-    display: none;
-  }
-}
 
-/* =========================
+}/* =========================
    MEMBERS AREA
 ========================= */
 
@@ -1368,6 +1271,10 @@
   text-align: center;
 }
 
+.clans-members-state.error {
+  color: var(--theme-danger);
+}
+
 /* =========================
    CLANS RIGHT SIDEBAR
 ========================= */
@@ -1695,7 +1602,7 @@
 
 /* Mobile */
 @media (max-width: 700px) {
-  /* Home.css hides the sidebar and shows the bottom nav; keep everything clear of it */
+  /* layout.css hides the sidebar and shows the bottom nav; keep everything clear of it */
   .clans-page {
     padding-bottom: calc(72px + env(safe-area-inset-bottom));
   }
@@ -1799,31 +1706,9 @@
     padding: 8px 14px;
   }
 
-  .clans-message-input-container {
-    padding: 10px 12px 12px;
-  }
-
-  .clans-input-wrapper {
-    gap: 8px;
-    padding: 6px 6px 6px 12px;
-  }
-
   /* 16px stops iOS from zooming the page when the box is focused */
-  .clans-message-input,
   .clans-members-search input {
     font-size: 16px;
-  }
-
-  .clans-message-input {
-    scrollbar-width: none;
-  }
-
-  .clans-message-input::-webkit-scrollbar {
-    display: none;
-  }
-
-  .clans-composer-hint {
-    display: none;
   }
 
   /* Members page */
@@ -2355,86 +2240,27 @@
   font-size: 13px;
 }
 
-.clans-explore-page {
-  flex: 1;
-  min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  padding: clamp(24px, 4vw, 48px);
-}
 
-.clans-explore-header {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-  align-items: end;
-  gap: 20px;
-  max-width: 1400px;
-  margin: 0 auto 28px;
-}
 
-.clans-explore-back {
-  grid-column: 1 / -1;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: fit-content;
-  color: var(--text-dim);
-  font-size: 13px;
-  text-decoration: none;
-}
 
-.clans-explore-back:hover {
-  color: var(--text-primary);
-}
 
-.clans-explore-back svg {
-  width: 18px;
-  height: 18px;
-}
 
-.clans-explore-title h1 {
-  margin: 0 0 6px;
-  font-family: "Orbitron", sans-serif;
-  font-size: clamp(24px, 4vw, 34px);
-}
 
-.clans-explore-title p {
-  margin: 0;
-  color: var(--text-dim);
-  font-size: 14px;
-}
 
-.clans-explore-search {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-soft);
-  border-radius: 10px;
-  background: color-mix(in srgb, var(--theme-surface) 82%, transparent);
-  color: var(--text-dim);
-}
 
-.clans-explore-search svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-}
 
-.clans-explore-search input {
-  width: 100%;
-  min-width: 0;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: var(--text-primary);
-  font: inherit;
-}
 
-.clans-explore-search input::placeholder {
-  color: var(--text-dim);
-}
+
+
+
+
+
+
+
+
+
+
+
 
 .clans-directory-grid {
   display: grid;
@@ -2569,20 +2395,11 @@
 }
 
 @media (max-width: 700px) {
-  .clans-explore-page {
-    padding: 20px 14px;
-  }
 
-  .clans-explore-header {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-    gap: 16px;
-    margin-bottom: 20px;
-  }
 
-  .clans-explore-back {
-    grid-column: auto;
-  }
+
+
+
 
   .clans-directory-card {
     min-height: 200px;

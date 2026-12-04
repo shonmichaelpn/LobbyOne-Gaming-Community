@@ -6,6 +6,7 @@ import {
 } from "react";
 
 import { useAuth } from "./AuthContext";
+import { fetchJson } from "@/lib/fetchJson";
 
 type Theme =
   | "neon-blue"
@@ -37,7 +38,7 @@ export const ThemeProvider = ({
     setThemeState(newTheme);
 
     try {
-        const response = await fetch("/api/users/theme", {
+        const { response, data } = await fetchJson<{ message?: string }>("/api/users/theme", {
         method: "PATCH",
         headers: {
             "Content-Type": "application/json",
@@ -49,8 +50,6 @@ export const ThemeProvider = ({
         });
 
         if (!response.ok) {
-        const data = await response.json().catch(() => null);
-
         throw new Error(
             data?.message || "Failed to save theme"
         );

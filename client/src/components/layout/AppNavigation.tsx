@@ -33,14 +33,14 @@ export function AppSidebar({
   onLogout,
 }: AppSidebarProps) {
   return (
-    <aside className="home-sidebar">
-      <div className="home-logo-row">
-        <Link to="/home" className="home-logo">
-          <BrandLogo className="home-logo-mark" />
-          <span className="home-logo-text">LobbyOne</span>
+    <aside className="app-sidebar">
+      <div className="app-logo-row">
+        <Link to="/home" className="app-logo">
+          <BrandLogo className="app-logo-mark" />
+          <span className="app-logo-text">LobbyOne</span>
         </Link>
         <button
-          className="home-sidebar-toggle"
+          className="app-sidebar-toggle"
           type="button"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={onToggleCollapse}
@@ -49,16 +49,16 @@ export function AppSidebar({
         </button>
       </div>
 
-      <nav className="home-navigation" aria-label="Primary navigation">
+      <nav className="app-navigation" aria-label="Primary navigation">
         {APP_NAV_ITEMS.map(({ to, label, icon: Icon, page }) => (
-          <Link key={to} to={to} className={`home-nav-link${page === activePage ? " active" : ""}`}>
+          <Link key={to} to={to} className={`app-nav-link${page === activePage ? " active" : ""}`}>
             <Icon aria-hidden="true" />
-            <span className="home-nav-label">{label}</span>
+            <span className="app-nav-label">{label}</span>
           </Link>
         ))}
       </nav>
 
-      <div className="home-sidebar-bottom">
+      <div className="app-sidebar-bottom">
         <ThemeMenu
           currentTheme={currentTheme}
           isOpen={isThemeMenuOpen}
@@ -66,13 +66,13 @@ export function AppSidebar({
           onSelect={onSelectTheme}
         />
 
-        <Link to="/settings" className="home-nav-link">
+        <Link to="/settings" className={`app-nav-link${activePage === "settings" ? " active" : ""}`}>
           <Settings aria-hidden="true" />
-          <span className="home-nav-label">Settings</span>
+          <span className="app-nav-label">Settings</span>
         </Link>
-        <button className="home-logout" type="button" onClick={onLogout}>
+        <button className="app-logout" type="button" onClick={onLogout}>
           <LogOut aria-hidden="true" />
-          <span className="home-nav-label">Logout</span>
+          <span className="app-nav-label">Logout</span>
         </button>
       </div>
     </aside>
@@ -81,7 +81,7 @@ export function AppSidebar({
 
 export function AppMobileNav({ activePage }: { activePage: AppPage }) {
   return (
-    <nav className="home-mobile-nav" aria-label="Mobile navigation">
+    <nav className="app-mobile-nav" aria-label="Mobile navigation">
       {APP_NAV_ITEMS.map(({ to, label, icon: Icon, page }) => (
         <Link key={to} to={to} className={page === activePage ? "active" : undefined}>
           <Icon aria-hidden="true" />

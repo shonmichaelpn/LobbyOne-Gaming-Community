@@ -13,39 +13,39 @@ type ThemeMenuProps = {
 // The "Appearance" button + popover used in the desktop sidebar.
 export function ThemeMenu({ currentTheme, isOpen, onToggle, onSelect }: ThemeMenuProps) {
   return (
-    <div className="home-theme-control">
+    <div className="app-theme-control">
       <button
-        className="home-nav-link home-theme-trigger"
+        className="app-nav-link app-theme-trigger"
         type="button"
         aria-expanded={isOpen}
-        aria-controls="home-theme-menu"
+        aria-controls="app-theme-menu"
         onClick={onToggle}
       >
         <Palette aria-hidden="true" />
-        <span className="home-nav-label">Appearance</span>
-        <span className="home-theme-current">{currentTheme.label}</span>
+        <span className="app-nav-label">Appearance</span>
+        <span className="app-theme-current">{currentTheme.label}</span>
       </button>
       <div
-        className={`home-theme-popover${isOpen ? " open" : ""}`}
-        id="home-theme-menu"
+        className={`app-theme-popover${isOpen ? " open" : ""}`}
+        id="app-theme-menu"
         role="menu"
         aria-label="Choose theme"
       >
-        <span className="home-theme-menu-title">Choose theme</span>
+        <span className="app-theme-menu-title">Choose theme</span>
         {THEMES.map(({ value, label, color }) => (
           <button
             key={value}
             type="button"
             role="menuitemradio"
-            className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
+            className={`app-theme-option${currentTheme.value === value ? " active" : ""}`}
             style={{ "--theme-option-color": color } as CSSProperties}
             aria-checked={currentTheme.value === value}
             onClick={() => onSelect(value)}
           >
-            <span className="home-theme-swatch" />
+            <span className="app-theme-swatch" />
             <span>{label}</span>
             {currentTheme.value === value && (
-              <span className="home-theme-check" aria-hidden="true">✓</span>
+              <span className="app-theme-check" aria-hidden="true">✓</span>
             )}
           </button>
         ))}

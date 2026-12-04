@@ -1,14 +1,10 @@
-import { Fragment, useEffect, useRef, useState, type FormEvent } from "react";
-import type { CSSProperties } from "react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
   Home as HomeIcon,
   Check,
-  LogOut,
   MessageSquare,
   Pencil,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
   Send,
   Server,
@@ -19,7 +15,6 @@ import {
   Menu,
   ArrowLeft,
   ArrowRight,
-  Palette,
   Reply,
   Trash2,
   Volume2,
@@ -27,20 +22,21 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
-import { APP_NAV_ITEMS } from "@/constants/nav";
-import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
-import { formatDayLabel, formatMessageTime, isSameDay } from "@/lib/date";
+import { formatDayLabel, formatMessageTime } from "@/lib/date";
+import { getMessageGrouping, scrollToChatMessage, useChatScroll } from "@/lib/chat";
 import { renderMessageContent } from "@/lib/text";
-import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
-import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
-import { ChatComposer, ChatJumpButton } from "@/components/chat/ChatComponents";
+import AppShell from "@/components/layout/AppShell";
+import {
+  ChatComposer,
+  ChatJumpButton,
+  ChatMessageRow,
+  ChatReplyPreview,
+} from "@/components/chat/ChatComponents";
+import ExploreDirectory from "@/components/explore/ExploreDirectory";
+import { fetchJson } from "@/lib/fetchJson";
 
-// Home.css owns the shared design tokens, the page shell and the main sidebar,
-// so the sidebar here is guaranteed to match Home.
-import "./Home.css";
 import "./Servers.css";
 
 // ---------------------------------------------------------------------------
@@ -154,147 +150,14 @@ const LEFT_NAV_ITEMS: { id: ViewSection; label: string; icon: typeof HomeIcon }[
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-const NEAR_BOTTOM_PX = 150;
-const GROUP_WINDOW_MS = 5 * 60 * 1000;
-
-// ---------------------------------------------------------------------------
-// Main sidebar (identical markup to Home's sidebar)
-// ---------------------------------------------------------------------------
-
-interface MainSidebarProps {
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
-  currentTheme: ThemeOption;
-  isThemeMenuOpen: boolean;
-  onToggleThemeMenu: () => void;
-  onSelectTheme: (value: ThemeValue) => void;
-  onLogout: () => void;
-}
-
-export function MainSidebar({
-  isCollapsed,
-  onToggleCollapse,
-  currentTheme,
-  isThemeMenuOpen,
-  onToggleThemeMenu,
-  onSelectTheme,
-  onLogout,
-}: MainSidebarProps) {
-  const { pathname } = useLocation();
-
-  return (
-    <aside className="home-sidebar">
-      <div className="home-logo-row">
-        <Link to="/home" className="home-logo">
-          <BrandLogo className="home-logo-mark" />
-          <span className="home-logo-text">LobbyOne</span>
-        </Link>
-        <button
-          className="home-sidebar-toggle"
-          type="button"
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onClick={onToggleCollapse}
-        >
-          {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-        </button>
-      </div>
-
-      <nav className="home-navigation">
-        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className={`home-nav-link${pathname === to || (to === "/servers" && pathname.startsWith("/servers/")) ? " active" : ""}`}
-          >
-            <Icon aria-hidden="true" />
-            <span className="home-nav-label">{label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <div className="home-sidebar-bottom">
-        <div className="home-theme-control">
-          <button
-            className="home-nav-link home-theme-trigger"
-            type="button"
-            aria-expanded={isThemeMenuOpen}
-            aria-controls="home-theme-menu"
-            onClick={onToggleThemeMenu}
-          >
-            <Palette aria-hidden="true" />
-            <span className="home-nav-label">Appearance</span>
-            <span className="home-theme-current">{currentTheme.label}</span>
-          </button>
-          <div
-            className={`home-theme-popover${isThemeMenuOpen ? " open" : ""}`}
-            id="home-theme-menu"
-            role="menu"
-            aria-label="Choose theme"
-          >
-            <span className="home-theme-menu-title">Choose theme</span>
-            {THEMES.map(({ value, label, color }) => (
-              <button
-                key={value}
-                type="button"
-                role="menuitemradio"
-                className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
-                style={{ "--theme-option-color": color } as CSSProperties}
-                aria-checked={currentTheme.value === value}
-                onClick={() => onSelectTheme(value)}
-              >
-                <span className="home-theme-swatch" />
-                <span>{label}</span>
-                {currentTheme.value === value && (
-                  <span className="home-theme-check" aria-hidden="true">✓</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <Link to="/settings" className="home-nav-link">
-          <Settings aria-hidden="true" />
-          <span className="home-nav-label">Settings</span>
-        </Link>
-        <button className="home-logout" type="button" onClick={onLogout}>
-          <LogOut aria-hidden="true" />
-          <span className="home-nav-label">Logout</span>
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-export function MobileNav() {
-  const { pathname } = useLocation();
-
-  return (
-    <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <Link
-          key={to}
-          to={to}
-          className={pathname === to || (to === "/servers" && pathname.startsWith("/servers/")) ? "active" : undefined}
-        >
-          <Icon aria-hidden="true" />
-          <span>{label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
 function Servers() {
   const socket = useSocket();
-  const { logout, user } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
 
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [activeSection, setActiveSection] = useState<ViewSection>("chat");
   const [servers, setServers] = useState<ServerItem[]>([]);
   const [selectedServerId, setSelectedServerId] = useState<string | null>(null);
@@ -336,16 +199,28 @@ function Servers() {
   const [isSavingMessage, setIsSavingMessage] = useState(false);
   const sendLockRef = useRef(false);
   const chatContainerRef = useRef<HTMLDivElement | null>(null);
-  const previousMessageCountRef = useRef(0);
-  const initialScrollChannelRef = useRef<string | null>(null);
-  const isAtBottomRef = useRef(true);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const [isAtBottom, setIsAtBottom] = useState(true);
-  const [unseenCount, setUnseenCount] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
   // Mobile/tablet only: the server + channel list opens as a slide-in drawer.
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
+  const isOwnMessage = useCallback(
+    (message: ServerChatMessage) => Boolean(message.own) || message.user._id === user?.id,
+    [user?.id],
+  );
+  const {
+    isAtBottom,
+    unseenCount,
+    handleScroll,
+    scrollToLatest,
+    resetUnseenCount,
+  } = useChatScroll({
+    containerRef: chatContainerRef,
+    conversationId: selectedChannelId,
+    isLoaded: !isMessagesLoading && loadedMessagesChannelId === selectedChannelId,
+    messages: serverMessages,
+    isOwnMessage,
+  });
 
   useEffect(() => {
     if (!isPanelOpen) return;
@@ -356,63 +231,12 @@ function Servers() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [isPanelOpen]);
 
-  useEffect(() => {
-    const container = chatContainerRef.current;
-    if (!container || isMessagesLoading || loadedMessagesChannelId !== selectedChannelId) {
-      return;
-    }
-
-    if (initialScrollChannelRef.current !== selectedChannelId) {
-      initialScrollChannelRef.current = selectedChannelId;
-      previousMessageCountRef.current = serverMessages.length;
-      container.scrollTo({ top: container.scrollHeight, behavior: "auto" });
-      isAtBottomRef.current = true;
-      setIsAtBottom(true);
-      setUnseenCount(0);
-      return;
-    }
-
-    const addedMessages = serverMessages.length - previousMessageCountRef.current;
-    previousMessageCountRef.current = serverMessages.length;
-
-    if (addedMessages <= 0) {
-      return;
-    }
-
-    const lastMessage = serverMessages[serverMessages.length - 1];
-    if (lastMessage.own || isAtBottomRef.current) {
-      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-      isAtBottomRef.current = true;
-      setUnseenCount(0);
-    } else {
-      setUnseenCount((count) => count + addedMessages);
-    }
-  }, [isMessagesLoading, loadedMessagesChannelId, selectedChannelId, serverMessages]);
-
-  const handleChatScroll = () => {
-    const container = chatContainerRef.current;
-    if (!container) {
-      return;
-    }
-
-    const nearBottom =
-      container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_BOTTOM_PX;
-    isAtBottomRef.current = nearBottom;
-    setIsAtBottom(nearBottom);
-    if (nearBottom) setUnseenCount(0);
-  };
-
-  const scrollToLatest = () => {
-    chatContainerRef.current?.scrollTo({ top: chatContainerRef.current.scrollHeight, behavior: "smooth" });
-    setUnseenCount(0);
-  };
-
   const retryMessages = () => {
     setServerMessages([]);
     setIsMessagesLoading(true);
     setLoadedMessagesChannelId(null);
     setMessageLoadError(null);
-    setUnseenCount(0);
+    resetUnseenCount();
     setReloadKey((key) => key + 1);
   };
 
@@ -424,18 +248,15 @@ function Servers() {
     input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   }, [serverMessageInput]);
 
-  const currentTheme = getThemeOption(theme);
-
   useEffect(() => {
     const controller = new AbortController();
 
     const loadMyServers = async () => {
       try {
-        const response = await fetch("/api/servers", {
+        const { response, data } = await fetchJson<ServerItem[] & { message?: string }>("/api/servers", {
           credentials: "include",
           signal: controller.signal,
         });
-        const data = await response.json().catch(() => null);
 
         if (!response.ok) {
           throw new Error(data?.message ?? "Failed to fetch servers");
@@ -471,11 +292,12 @@ function Servers() {
 
     const loadServerDetails = async () => {
       try {
-        const serverResponse = await fetch(`/api/servers/${selectedServerId}`, {
+        const { response: serverResponse, data: serverData } = await fetchJson<
+          ServerItem & { message?: string; server?: ServerItem }
+        >(`/api/servers/${selectedServerId}`, {
           credentials: "include",
           signal: controller.signal,
         });
-        const serverData = await serverResponse.json().catch(() => null);
         if (!serverResponse.ok) {
           throw new Error(serverData?.message ?? "Failed to load server");
         }
@@ -507,11 +329,13 @@ function Servers() {
 
     const loadServerChannels = async () => {
       try {
-        const channelsResponse = await fetch(`/api/channels/server/${selectedServerId}`, {
+        const { response: channelsResponse, data: channelData } = await fetchJson<{
+          message?: string;
+          channels?: ServerChannel[];
+        }>(`/api/channels/server/${selectedServerId}`, {
           credentials: "include",
           signal: controller.signal,
         });
-        const channelData = await channelsResponse.json().catch(() => null);
         if (!channelsResponse.ok) {
           throw new Error(channelData?.message ?? "Failed to load channels");
         }
@@ -528,7 +352,7 @@ function Servers() {
         setIsMessagesLoading(Boolean(firstTextChannel));
         setLoadedMessagesChannelId(null);
         setMessageLoadError(null);
-        setUnseenCount(0);
+        resetUnseenCount();
         setSelectedChannelId(firstTextChannel?._id ?? null);
       } catch (error) {
         if (!controller.signal.aborted) {
@@ -543,7 +367,7 @@ function Servers() {
     void loadServerDetails();
     void loadServerChannels();
     return () => controller.abort();
-  }, [selectedServerId, serverDetailsReloadKey]);
+  }, [selectedServerId, serverDetailsReloadKey, resetUnseenCount]);
 
   useEffect(() => {
     if (!selectedServerId || !selectedChannelId) {
@@ -682,15 +506,6 @@ function Servers() {
   const onlineMembers = (selectedServer?.members ?? []).filter(
     (member) => member.status === "online" || member.status === "idle"
   );
-
-  const selectTheme = async (value: ThemeValue) => {
-    try {
-      await setTheme(value);
-      setIsThemeMenuOpen(false);
-    } catch (error) {
-      console.error("Failed to update theme:", error);
-    }
-  };
 
   const saveServerMessageEdit = async () => {
     const content = editDraft.trim();
@@ -955,7 +770,7 @@ function Servers() {
     setSettingsMessage(null);
 
     try {
-      const response = await fetch(`/api/servers/${selectedServerId}`, {
+      const { response, data } = await fetchJson<{ message?: string }>(`/api/servers/${selectedServerId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -967,7 +782,6 @@ function Servers() {
           isPublic: settingsDraft.isPublic,
         }),
       });
-      const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.message ?? "Failed to save server settings");
       }
@@ -1005,11 +819,13 @@ function Servers() {
     setInviteError(null);
 
     try {
-      const response = await fetch(`/api/servers/${selectedServerId}/invite`, {
+      const { response, data } = await fetchJson<{ message?: string; inviteCode?: string }>(
+        `/api/servers/${selectedServerId}/invite`,
+        {
         method: "PUT",
         credentials: "include",
-      });
-      const data = await response.json().catch(() => null);
+        },
+      );
       if (!response.ok || typeof data?.inviteCode !== "string") {
         throw new Error(data?.message ?? "Failed to regenerate the invite code");
       }
@@ -1039,7 +855,7 @@ function Servers() {
 
     try {
       const isBan = action === "ban";
-      const response = await fetch(
+      const { response, data } = await fetchJson<{ message?: string }>(
         isBan
           ? `/api/servers/${selectedServerId}/ban/${member._id}`
           : `/api/servers/${selectedServerId}/members/${member._id}`,
@@ -1054,7 +870,6 @@ function Servers() {
             : {}),
         }
       );
-      const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.message ?? `Failed to ${actionLabel} member`);
       }
@@ -1084,18 +899,7 @@ function Servers() {
   };
 
   return (
-    <div className={`home-page servers-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <AppSidebar
-        activePage="servers"
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-        currentTheme={currentTheme}
-        isThemeMenuOpen={isThemeMenuOpen}
-        onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}
-        onSelectTheme={(value) => void selectTheme(value)}
-        onLogout={logout}
-      />
-
+    <AppShell activePage="servers" className="servers-page">
       <MobilePageHeader />
 
       <main className={`servers-main-panel${isMobileChatOpen ? " mobile-chat-open" : ""}${!isLoading && servers.length === 0 ? " empty-servers" : ""}`}>
@@ -1221,7 +1025,7 @@ function Servers() {
                           setIsMessagesLoading(true);
                           setLoadedMessagesChannelId(null);
                           setMessageLoadError(null);
-                          setUnseenCount(0);
+                          resetUnseenCount();
                           setSelectedChannelId(channel._id);
                         }
                         setIsPanelOpen(false);
@@ -1615,7 +1419,7 @@ function Servers() {
             <div
               className="servers-chat-area"
               ref={chatContainerRef}
-              onScroll={handleChatScroll}
+              onScroll={handleScroll}
               role="log"
               aria-live="polite"
               aria-relevant="additions"
@@ -1667,12 +1471,12 @@ function Servers() {
 
                 {!isChannelsLoading && !channelLoadError && !isMessagesLoading && !messageLoadError && serverMessages.map((message, index) => {
                   const previousMessage = serverMessages[index - 1];
-                  const createdAt = new Date(message.createdAt);
-                  const startsDay = !previousMessage || !isSameDay(new Date(previousMessage.createdAt), createdAt);
-                  const startsGroup =
-                    startsDay ||
-                    previousMessage.user._id !== message.user._id ||
-                    createdAt.getTime() - new Date(previousMessage.createdAt).getTime() > GROUP_WINDOW_MS;
+                  const { startsDay, startsGroup } = getMessageGrouping(
+                    { createdAt: message.createdAt, senderId: message.user._id },
+                    previousMessage
+                      ? { createdAt: previousMessage.createdAt, senderId: previousMessage.user._id }
+                      : undefined,
+                  );
 
                   const isOwn = Boolean(message.own) || message.user._id === user?.id;
                   const senderName = message.user.displayName || message.user.username;
@@ -1695,16 +1499,15 @@ function Servers() {
                         </div>
                       )}
 
-                      <div id={`server-message-${message._id}`} className={rowClass}>
-                        {!isOwn &&
-                          (startsGroup ? (
-                            <div className="servers-message-avatar" aria-hidden="true">
-                              {message.user.avatar ? <img src={message.user.avatar} alt="" /> : senderInitial}
-                            </div>
-                          ) : (
-                            <div className="servers-message-avatar-spacer" aria-hidden="true" />
-                          ))}
-
+                      <ChatMessageRow
+                        id={`server-message-${message._id}`}
+                        className={rowClass}
+                        avatarClassName="servers-message-avatar"
+                        avatarSpacerClassName="servers-message-avatar-spacer"
+                        avatar={message.user.avatar ? <img src={message.user.avatar} alt="" /> : senderInitial}
+                        showAvatar={!isOwn && startsGroup}
+                        showAvatarSpacer={!isOwn && !startsGroup}
+                      >
                         <div className="servers-message-content">
                           {startsGroup && (
                             <div className="servers-message-header">
@@ -1717,19 +1520,12 @@ function Servers() {
 
                           <div className="servers-message-bubble" tabIndex={0}>
                             {message.replyTo && (
-                              <button
-                                type="button"
+                              <ChatReplyPreview
                                 className="servers-reply-preview"
-                                onClick={() =>
-                                  document.getElementById(`server-message-${message.replyTo?._id}`)
-                                    ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                                }
-                              >
-                                <small>
-                                  Replying to {message.replyTo.sender.displayName || message.replyTo.sender.username || "message"}
-                                </small>
-                                <span>{message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}</span>
-                              </button>
+                                title={`Replying to ${message.replyTo.sender.displayName || message.replyTo.sender.username || "message"}`}
+                                content={message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}
+                                onJump={() => scrollToChatMessage(message.replyTo!._id, "server-message-")}
+                              />
                             )}
                             {message.isDeleted ? (
                               <p className="servers-deleted-message">This message was deleted.</p>
@@ -1796,8 +1592,8 @@ function Servers() {
                             </div>
                           )}
                           </div>
-                        </div>
                       </div>
+                      </ChatMessageRow>
                     </Fragment>
                   );
                 })}
@@ -1814,16 +1610,9 @@ function Servers() {
           </div>
 
           <ChatComposer
-            className="servers-message-input"
-            containerClass="servers-composer"
-            wrapperClass="servers-input-wrapper"
-            inputClass="servers-message-input"
-            sendClass="servers-send-button"
-            errorClass="servers-send-error"
-            hintClass="servers-composer-hint"
             context={
               (replyingTo || editingMessageId) && (
-              <div className="servers-composer-context">
+              <div className="chat-composer-context">
                 <div>
                   <strong>{editingMessageId ? "Editing message" : `Replying to ${replyingTo?.user.displayName ?? "message"}`}</strong>
                   <span>{editingMessageId ? editDraft : replyingTo?.content}</span>
@@ -1899,19 +1688,15 @@ function Servers() {
         )}
       </main>
 
-      <AppMobileNav activePage="servers" />
-    </div>
+    </AppShell>
   );
 }
 
 export default Servers;
 
 export function ExploreServers() {
-  const { logout, user } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
   const navigate = useNavigate();
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [servers, setServers] = useState<ServerItem[]>([]);
   const [hasCreatedServer, setHasCreatedServer] = useState(false);
   const [search, setSearch] = useState("");
@@ -1933,16 +1718,23 @@ export function ExploreServers() {
 
     const loadServers = async () => {
       try {
-        const [publicResponse, joinedResponse, trashResponse] = await Promise.all([
-          fetch("/api/servers/explore", { credentials: "include", signal: controller.signal }),
-          fetch("/api/servers", { credentials: "include", signal: controller.signal }),
-          fetch("/api/servers/trash", { credentials: "include", signal: controller.signal }),
+        const [publicResult, joinedResult, trashResult] = await Promise.all([
+          fetchJson<ServerItem[] & { message?: string }>("/api/servers/explore", {
+            credentials: "include",
+            signal: controller.signal,
+          }),
+          fetchJson<ServerItem[] & { message?: string }>("/api/servers", {
+            credentials: "include",
+            signal: controller.signal,
+          }),
+          fetchJson<{ servers?: ServerItem[]; message?: string }>("/api/servers/trash", {
+            credentials: "include",
+            signal: controller.signal,
+          }),
         ]);
-        const [data, joinedData, trashData] = await Promise.all([
-          publicResponse.json().catch(() => null),
-          joinedResponse.json().catch(() => null),
-          trashResponse.json().catch(() => null),
-        ]);
+        const { response: publicResponse, data } = publicResult;
+        const { response: joinedResponse, data: joinedData } = joinedResult;
+        const { response: trashResponse, data: trashData } = trashResult;
         if (!publicResponse.ok) {
           throw new Error(data?.message ?? "Failed to load public servers");
         }
@@ -1974,27 +1766,20 @@ export function ExploreServers() {
     return () => controller.abort();
   }, [user?.id]);
 
-  const currentTheme = getThemeOption(theme);
   const query = search.trim().toLowerCase();
   const filteredServers = servers.filter((server) =>
     `${server.name} ${server.description ?? ""}`.toLowerCase().includes(query)
   );
-
-  const handleSelectTheme = (value: ThemeValue) => {
-    void setTheme(value);
-    setIsThemeMenuOpen(false);
-  };
 
   const handleJoinServer = async (serverId: string) => {
     setJoiningServerId(serverId);
     setJoinError(null);
 
     try {
-      const response = await fetch(`/api/servers/${serverId}/join`, {
+      const { response, data } = await fetchJson<{ message?: string }>(`/api/servers/${serverId}/join`, {
         method: "POST",
         credentials: "include",
       });
-      const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.message ?? "Failed to join server");
       }
@@ -2014,7 +1799,7 @@ export function ExploreServers() {
     setCreateServerError(null);
 
     try {
-      const response = await fetch("/api/servers", {
+      const { response, data } = await fetchJson<{ message?: string }>("/api/servers", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
@@ -2026,7 +1811,6 @@ export function ExploreServers() {
           isPublic,
         }),
       });
-      const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(data?.message ?? "Failed to create server");
       }
@@ -2041,40 +1825,19 @@ export function ExploreServers() {
   };
 
   return (
-    <div className={`home-page servers-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <AppSidebar
-        activePage="servers"
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-        currentTheme={currentTheme}
-        isThemeMenuOpen={isThemeMenuOpen}
-        onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}
-        onSelectTheme={handleSelectTheme}
-        onLogout={logout}
-      />
+    <AppShell activePage="servers" className="servers-page">
       <MobilePageHeader />
 
-      <main className="servers-directory-page">
-        <header className="servers-directory-header">
-          <Link to="/servers" className="servers-directory-back">
-            <ArrowLeft aria-hidden="true" />
-            <span>Back to servers</span>
-          </Link>
-          <div>
-            <h1>Explore servers</h1>
-            <p>Find a public gaming community and start playing together.</p>
-          </div>
-          <label className="servers-directory-search">
-            <Search aria-hidden="true" />
-            <input
-              type="search"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search servers"
-              aria-label="Search public servers"
-            />
-          </label>
-        </header>
+      <ExploreDirectory
+        title="Explore servers"
+        description="Find a public gaming community and start playing together."
+        backTo="/servers"
+        backLabel="Back to servers"
+        searchLabel="Search public servers"
+        searchPlaceholder="Search servers"
+        search={search}
+        onSearchChange={setSearch}
+      >
 
         <section className="servers-directory-create">
           {isLoading ? (
@@ -2190,8 +1953,7 @@ export function ExploreServers() {
         )}
 
         {joinError && <p className="servers-directory-error" role="alert">{joinError}</p>}
-      </main>
-      <AppMobileNav activePage="servers" />
-    </div>
+      </ExploreDirectory>
+    </AppShell>
   );
 }

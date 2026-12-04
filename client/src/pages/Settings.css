@@ -1,0 +1,94 @@
+.settings-main {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 32px;
+  color: var(--theme-text);
+}
+
+.settings-header {
+  margin-bottom: 24px;
+}
+
+.settings-header h1,
+.settings-panel h2 {
+  margin: 0;
+  color: var(--theme-text);
+}
+
+.settings-header p,
+.settings-panel > p {
+  margin: 8px 0 0;
+  color: var(--theme-text-secondary);
+}
+
+.settings-panel {
+  max-width: 760px;
+  margin-bottom: 20px;
+  padding: 22px;
+  border: 1px solid var(--theme-border);
+  border-radius: var(--theme-radius-lg);
+  background: var(--theme-surface);
+}
+
+.settings-profile {
+  display: grid;
+  gap: 16px;
+  margin: 20px 0 0;
+}
+
+.settings-profile div {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 2fr;
+  gap: 12px;
+}
+
+.settings-profile dt {
+  color: var(--theme-text-secondary);
+}
+
+.settings-profile dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.settings-theme-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.settings-theme-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--theme-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--theme-text);
+  cursor: pointer;
+}
+
+.settings-theme-option.active {
+  border-color: var(--theme-primary);
+}
+
+.settings-theme-swatch {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--theme-border);
+  border-radius: 50%;
+}
+
+@media (max-width: 700px) {
+  .settings-main {
+    padding: 24px 16px 90px;
+  }
+
+  .settings-profile div {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}

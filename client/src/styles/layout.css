@@ -88,7 +88,7 @@ button:focus-visible {
   }
 }
 
-.home-page {
+.app-page {
   width: 100%;
   height: 100vh;
   height: 100dvh;
@@ -111,7 +111,7 @@ button:focus-visible {
    SIDEBAR
 ========================= */
 
-.home-sidebar {
+.app-sidebar {
   width: 240px;
   height: 100%;
   min-height: 0;
@@ -142,7 +142,7 @@ button:focus-visible {
 
 /* Logo */
 
-.home-logo-row {
+.app-logo-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -150,7 +150,7 @@ button:focus-visible {
   margin-bottom: 50px;
 }
 
-.home-logo {
+.app-logo {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -159,12 +159,12 @@ button:focus-visible {
   text-decoration: none;
 }
 
-.home-logo-mark {
+.app-logo-mark {
   width: 34px;
   height: 34px;
 }
 
-.home-logo-text {
+.app-logo-text {
   color: var(--text-primary);
   font-family: "Orbitron", sans-serif;
   font-size: 15px;
@@ -172,7 +172,7 @@ button:focus-visible {
   letter-spacing: 0.5px;
 }
 
-.home-sidebar-toggle {
+.app-sidebar-toggle {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -190,13 +190,13 @@ button:focus-visible {
   transition: background 0.2s ease, color 0.2s ease, transform var(--duration-fast) var(--ease-out-soft);
 }
 
-.home-sidebar-toggle:hover {
+.app-sidebar-toggle:hover {
   background: var(--theme-border);
   color: var(--text-primary);
   transform: scale(1.06);
 }
 
-.home-sidebar-toggle svg {
+.app-sidebar-toggle svg {
   width: 17px;
   height: 17px;
 }
@@ -204,14 +204,14 @@ button:focus-visible {
 
 /* Navigation */
 
-.home-navigation {
+.app-navigation {
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.home-nav-link,
-.home-logout {
+.app-nav-link,
+.app-logout {
   display: flex;
   align-items: center;
   gap: 13px;
@@ -232,29 +232,29 @@ button:focus-visible {
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.home-nav-link svg,
-.home-logout svg {
+.app-nav-link svg,
+.app-logout svg {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
   transition: transform var(--duration-fast) var(--ease-out-soft);
 }
 
-.home-nav-link:hover {
+.app-nav-link:hover {
   color: var(--text-primary);
   background: var(--theme-border-subtle);
 }
 
-.home-nav-link:hover svg {
+.app-nav-link:hover svg {
   transform: translateX(2px);
 }
 
-.home-logout:hover {
+.app-logout:hover {
   color: var(--theme-danger);
   background: color-mix(in srgb, var(--theme-danger) 14%, transparent);
 }
 
-.home-nav-link.active {
+.app-nav-link.active {
   color: var(--text-primary);
 
   background: linear-gradient(90deg, color-mix(in srgb, var(--theme-primary) 38%, transparent), color-mix(in srgb, var(--theme-secondary) 21%, transparent));
@@ -262,39 +262,39 @@ button:focus-visible {
   box-shadow: 0 0 18px color-mix(in srgb, var(--theme-primary) 8%, transparent);
 }
 
-.sidebar-collapsed .home-sidebar {
+.sidebar-collapsed .app-sidebar {
   width: 76px;
   padding-right: 10px;
   padding-left: 10px;
 }
 
-.sidebar-collapsed .home-logo {
+.sidebar-collapsed .app-logo {
   justify-content: center;
 }
 
-.sidebar-collapsed .home-logo-text,
-.sidebar-collapsed .home-nav-label,
-.sidebar-collapsed .home-theme-current {
+.sidebar-collapsed .app-logo-text,
+.sidebar-collapsed .app-nav-label,
+.sidebar-collapsed .app-theme-current {
   display: none;
 }
 
-.sidebar-collapsed .home-nav-link,
-.sidebar-collapsed .home-logout {
+.sidebar-collapsed .app-nav-link,
+.sidebar-collapsed .app-logout {
   justify-content: center;
   padding-right: 10px;
   padding-left: 10px;
 }
 
-.sidebar-collapsed .home-logo-row {
+.sidebar-collapsed .app-logo-row {
   position: relative;
   justify-content: center;
 }
 
-.sidebar-collapsed .home-sidebar-toggle {
+.sidebar-collapsed .app-sidebar-toggle {
   display: none;
 }
 
-.sidebar-collapsed .home-logo-row:hover .home-sidebar-toggle {
+.sidebar-collapsed .app-logo-row:hover .app-sidebar-toggle {
   display: flex;
   position: absolute;
   top: 50%;
@@ -304,40 +304,40 @@ button:focus-visible {
   background: var(--theme-surface-hover);
 }
 
-.sidebar-collapsed .home-logo-mark {
+.sidebar-collapsed .app-logo-mark {
   transition: opacity 0.2s ease;
 }
 
-.sidebar-collapsed .home-logo-row:hover .home-logo-mark {
+.sidebar-collapsed .app-logo-row:hover .app-logo-mark {
   opacity: 0;
 }
 
 
 /* Sidebar bottom */
 
-.home-sidebar-bottom {
+.app-sidebar-bottom {
   margin-top: auto;
   display: flex;
   flex-direction: column;
   gap: 7px;
 }
 
-.home-theme-control {
+.app-theme-control {
   position: relative;
 }
 
-.home-theme-trigger {
+.app-theme-trigger {
   position: relative;
 }
 
-.home-theme-current {
+.app-theme-current {
   margin-left: auto;
   color: var(--text-label);
   font-size: 10px;
   font-weight: 700;
 }
 
-.home-theme-popover {
+.app-theme-popover {
   position: absolute;
   z-index: 30;
   bottom: calc(100% + 8px);
@@ -358,13 +358,13 @@ button:focus-visible {
   transition: opacity 180ms ease, transform 180ms var(--ease-out-soft);
 }
 
-.home-theme-popover.open {
+.app-theme-popover.open {
   opacity: 1;
   pointer-events: auto;
   transform: translateY(0) scale(1);
 }
 
-.home-theme-menu-title {
+.app-theme-menu-title {
   padding: 2px 5px 6px;
   color: var(--text-label);
   font-size: 10px;
@@ -373,7 +373,7 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-.home-theme-option {
+.app-theme-option {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -391,7 +391,7 @@ button:focus-visible {
   transition: background 0.2s ease, border-color 0.2s ease, transform var(--duration-fast) var(--ease-out-soft);
 }
 
-.home-theme-swatch {
+.app-theme-swatch {
   width: 20px;
   height: 20px;
   flex-shrink: 0;
@@ -400,20 +400,20 @@ button:focus-visible {
   background: var(--theme-option-color);
 }
 
-.home-theme-option:hover,
-.home-theme-option:focus-visible {
+.app-theme-option:hover,
+.app-theme-option:focus-visible {
   border-color: var(--theme-border);
   background: var(--theme-surface-hover);
   outline: none;
   transform: translateX(2px);
 }
 
-.home-theme-option.active {
+.app-theme-option.active {
   border-color: color-mix(in srgb, var(--theme-primary) 45%, transparent);
   background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
 }
 
-.home-theme-check {
+.app-theme-check {
   margin-left: auto;
   color: var(--theme-secondary);
   font-size: 15px;
@@ -425,7 +425,7 @@ button:focus-visible {
    MAIN
 ========================= */
 
-.home-main {
+.app-main {
   flex: 1;
   min-width: 0;
   min-height: 0;
@@ -439,27 +439,27 @@ button:focus-visible {
   scrollbar-color: color-mix(in srgb, var(--theme-primary) 45%, transparent) transparent;
 }
 
-.home-main::-webkit-scrollbar {
+.app-main::-webkit-scrollbar {
   width: 8px;
 }
 
-.home-main::-webkit-scrollbar-track {
+.app-main::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.home-main::-webkit-scrollbar-thumb {
+.app-main::-webkit-scrollbar-thumb {
   background: color-mix(in srgb, var(--theme-primary) 40%, transparent);
   border-radius: 8px;
 }
 
-.home-main::-webkit-scrollbar-thumb:hover {
+.app-main::-webkit-scrollbar-thumb:hover {
   background: color-mix(in srgb, var(--theme-primary) 60%, transparent);
 }
 
 
 /* Topbar */
 
-.home-topbar {
+.app-topbar {
   display: flex;
   align-items: center;
   justify-content: flex-end;
@@ -490,13 +490,13 @@ button:focus-visible {
    FEATURED GAMES CAROUSEL
 ========================= */
 
-.home-featured {
+.app-featured {
   margin: -38px -45px 42px;
   padding: 38px 45px 0;
   position: relative;
 }
 
-.home-featured-banner {
+.app-featured-banner {
   min-height: 360px;
   position: relative;
   overflow: hidden;
@@ -506,7 +506,7 @@ button:focus-visible {
   background: linear-gradient(135deg, #111827, #1e293b 55%, #0f172a);
 }
 
-.home-featured-banner::after {
+.app-featured-banner::after {
   content: "";
   position: absolute;
   z-index: -1;
@@ -516,7 +516,7 @@ button:focus-visible {
     linear-gradient(0deg, rgba(6, 9, 16, 0.52), transparent 38%);
 }
 
-.home-featured-image {
+.app-featured-image {
   position: absolute;
   z-index: -2;
   inset: 0;
@@ -524,19 +524,19 @@ button:focus-visible {
   height: 100%;
   object-fit: cover;
   object-position: center 35%;
-  animation: home-featured-image-in 500ms ease both;
+  animation: app-featured-image-in 500ms ease both;
 }
 
-.home-featured-image[hidden] {
+.app-featured-image[hidden] {
   display: none;
 }
 
-@keyframes home-featured-image-in {
+@keyframes app-featured-image-in {
   from { opacity: 0.35; transform: scale(1.025); }
   to { opacity: 1; transform: scale(1); }
 }
 
-.home-featured-content {
+.app-featured-content {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -547,7 +547,7 @@ button:focus-visible {
   animation: fadeInUp var(--duration-base) var(--ease-out-soft) both;
 }
 
-.home-featured-badge {
+.app-featured-badge {
   display: inline-block;
   margin-bottom: 18px;
   padding: 7px 12px;
@@ -561,7 +561,7 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-.home-featured-content h1 {
+.app-featured-content h1 {
   margin: 0 0 14px;
   color: #fff;
   font-size: clamp(32px, 4vw, 56px);
@@ -571,7 +571,7 @@ button:focus-visible {
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
 }
 
-.home-featured-content p {
+.app-featured-content p {
   max-width: 480px;
   margin: 0 0 24px;
   color: rgba(255, 255, 255, 0.82);
@@ -579,7 +579,7 @@ button:focus-visible {
   line-height: 1.5;
 }
 
-.home-featured-cta {
+.app-featured-cta {
   display: inline-flex;
   align-items: center;
   gap: 12px;
@@ -594,12 +594,12 @@ button:focus-visible {
   transition: transform 0.2s ease, background 0.2s ease;
 }
 
-.home-featured-cta:hover {
+.app-featured-cta:hover {
   transform: translateY(-2px);
   background: color-mix(in srgb, var(--theme-primary) 82%, white);
 }
 
-.home-featured-controls {
+.app-featured-controls {
   position: absolute;
   right: 28px;
   bottom: 24px;
@@ -609,7 +609,7 @@ button:focus-visible {
   gap: 14px;
 }
 
-.home-featured-arrow {
+.app-featured-arrow {
   display: inline-flex;
   width: 38px;
   height: 38px;
@@ -624,23 +624,23 @@ button:focus-visible {
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
-.home-featured-arrow:hover {
+.app-featured-arrow:hover {
   transform: scale(1.06);
   background: rgba(8, 12, 20, 0.8);
 }
 
-.home-featured-arrow svg {
+.app-featured-arrow svg {
   width: 18px;
   height: 18px;
 }
 
-.home-featured-dots {
+.app-featured-dots {
   display: flex;
   align-items: center;
   gap: 7px;
 }
 
-.home-featured-dot {
+.app-featured-dot {
   width: 8px;
   height: 8px;
   padding: 0;
@@ -651,18 +651,18 @@ button:focus-visible {
   transition: background 0.2s ease, width 0.2s ease;
 }
 
-.home-featured-dot.active {
+.app-featured-dot.active {
   width: 24px;
   background: #fff;
 }
 
-.home-user-area {
+.app-user-area {
   display: flex;
   align-items: center;
   gap: 18px;
 }
 
-.home-notification {
+.app-notification {
   width: 40px;
   height: 40px;
   display: flex;
@@ -678,24 +678,24 @@ button:focus-visible {
   transition: transform var(--duration-fast) var(--ease-out-soft), border-color var(--duration-fast) ease, color var(--duration-fast) ease;
 }
 
-.home-notification:hover {
+.app-notification:hover {
   transform: translateY(-2px);
   border-color: color-mix(in srgb, var(--theme-primary) 45%, transparent);
   color: var(--theme-text);
 }
 
-.home-notification svg {
+.app-notification svg {
   width: 18px;
   height: 18px;
 }
 
-.home-user {
+.app-user {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.home-avatar {
+.app-avatar {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -706,7 +706,7 @@ button:focus-visible {
   font-weight: 700;
 }
 
-.home-avatar {
+.app-avatar {
   position: relative;
   width: 40px;
   height: 40px;
@@ -715,7 +715,7 @@ button:focus-visible {
   cursor: pointer;
 }
 
-.home-avatar::after {
+.app-avatar::after {
   content: "";
   position: absolute;
   inset: -3px;
@@ -730,45 +730,45 @@ button:focus-visible {
   transition: opacity var(--duration-base) ease;
 }
 
-.home-avatar:hover::after,
-.home-avatar:focus-visible::after {
+.app-avatar:hover::after,
+.app-avatar:focus-visible::after {
   opacity: 1;
 }
 
-.home-mobile-nav,
-.home-mobile-profile-menu {
+.app-mobile-nav,
+.app-mobile-profile-menu {
   display: none;
 }
 
-.home-user-info {
+.app-user-info {
   display: flex;
   flex-direction: column;
   gap: 2px;
 }
 
-.home-user-info strong {
+.app-user-info strong {
   font-size: 14px;
 }
 
-.home-user-meta {
+.app-user-meta {
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 11px;
 }
 
-.home-user-handle {
+.app-user-handle {
   color: var(--text-label);
 }
 
-.home-user-status {
+.app-user-status {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   color: var(--color-success);
 }
 
-.home-user-status i {
+.app-user-status i {
   width: 5px;
   height: 5px;
   border-radius: 50%;
@@ -781,14 +781,14 @@ button:focus-visible {
    STATS
 ========================= */
 
-.home-stats {
+.app-stats {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
   margin-bottom: 36px;
 }
 
-.home-stat-card {
+.app-stat-card {
   position: relative;
   overflow: hidden;
   padding: 26px;
@@ -805,7 +805,7 @@ button:focus-visible {
   transition: transform var(--duration-base) var(--ease-out-soft), border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
 }
 
-.home-stat-card::before {
+.app-stat-card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -817,41 +817,41 @@ button:focus-visible {
   transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out-soft);
 }
 
-.home-stat-card:hover {
+.app-stat-card:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--theme-primary) 48%, transparent);
   box-shadow: 0 16px 35px rgba(0, 0, 0, 0.25);
 }
 
-.home-stat-card:hover::before {
+.app-stat-card:hover::before {
   opacity: 1;
   transform: scaleX(1);
 }
 
-.home-stats .home-stat-card:nth-child(1) { animation-delay: 0ms; }
-.home-stats .home-stat-card:nth-child(2) { animation-delay: 70ms; }
-.home-stats .home-stat-card:nth-child(3) { animation-delay: 140ms; }
+.app-stats .app-stat-card:nth-child(1) { animation-delay: 0ms; }
+.app-stats .app-stat-card:nth-child(2) { animation-delay: 70ms; }
+.app-stats .app-stat-card:nth-child(3) { animation-delay: 140ms; }
 
-.home-stat-label {
+.app-stat-label {
   color: var(--text-label);
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 1.6px;
 }
 
-.home-stat-card strong {
+.app-stat-card strong {
   font-size: 36px;
   font-weight: 800;
 }
 
-.home-stat-card .home-stat-clan {
+.app-stat-card .app-stat-clan {
   overflow: hidden;
   font-size: clamp(22px, 2vw, 36px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-stat-detail {
+.app-stat-detail {
   color: var(--text-dim);
   font-size: 13px;
 }
@@ -861,16 +861,16 @@ button:focus-visible {
    SECTIONS
 ========================= */
 
-.home-section {
+.app-section {
   margin-bottom: 38px;
 }
 
-.home-section-heading {
+.app-section-heading {
   margin-bottom: 15px;
 }
 
-.home-section-heading h2,
-.home-panel-header h2 {
+.app-section-heading h2,
+.app-panel-header h2 {
   margin: 0;
   font-family: "Orbitron", sans-serif;
   font-size: 17px;
@@ -878,13 +878,13 @@ button:focus-visible {
 
 /* Quick actions */
 
-.home-actions {
+.app-actions {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.home-action-card {
+.app-action-card {
   position: relative;
   overflow: hidden;
   display: flex;
@@ -904,7 +904,7 @@ button:focus-visible {
   transition: transform var(--duration-base) var(--ease-out-soft), border-color var(--duration-base) ease, background var(--duration-base) ease, box-shadow var(--duration-base) ease;
 }
 
-.home-action-card::before {
+.app-action-card::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -916,7 +916,7 @@ button:focus-visible {
   transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out-soft);
 }
 
-.home-action-card:hover {
+.app-action-card:hover {
   transform: translateY(-3px);
 
   border-color: color-mix(in srgb, var(--theme-primary) 58%, transparent);
@@ -925,16 +925,16 @@ button:focus-visible {
   background: linear-gradient(145deg, color-mix(in srgb, var(--theme-surface-hover) 96%, transparent), color-mix(in srgb, var(--theme-bg-secondary) 96%, transparent));
 }
 
-.home-action-card:hover::before {
+.app-action-card:hover::before {
   opacity: 1;
   transform: scaleX(1);
 }
 
-.home-actions .home-action-card:nth-child(1) { animation-delay: 90ms; }
-.home-actions .home-action-card:nth-child(2) { animation-delay: 160ms; }
-.home-actions .home-action-card:nth-child(3) { animation-delay: 230ms; }
+.app-actions .app-action-card:nth-child(1) { animation-delay: 90ms; }
+.app-actions .app-action-card:nth-child(2) { animation-delay: 160ms; }
+.app-actions .app-action-card:nth-child(3) { animation-delay: 230ms; }
 
-.home-action-icon {
+.app-action-icon {
   width: 42px;
   height: 42px;
   display: flex;
@@ -948,35 +948,35 @@ button:focus-visible {
   transition: transform var(--duration-base) var(--ease-spring);
 }
 
-.home-action-card:hover .home-action-icon {
+.app-action-card:hover .app-action-icon {
   transform: scale(1.08) rotate(-4deg);
 }
 
-.home-action-icon svg {
+.app-action-icon svg {
   width: 20px;
   height: 20px;
 }
 
-.home-action-card h3 {
+.app-action-card h3 {
   margin: 0 0 4px;
   font-size: 14px;
   font-weight: 700;
 }
 
-.home-action-card p {
+.app-action-card p {
   margin: 0;
   color: var(--text-dim);
   font-size: 11px;
   line-height: 1.35;
 }
 
-.home-action-arrow {
+.app-action-arrow {
   margin-left: auto;
   color: var(--text-dim);
   transition: transform 0.2s ease;
 }
 
-.home-action-card:hover .home-action-arrow {
+.app-action-card:hover .app-action-arrow {
   transform: translateX(4px);
   color: var(--theme-primary);
 }
@@ -986,25 +986,25 @@ button:focus-visible {
    LOWER GRID
 ========================= */
 
-.home-dashboard-grid {
+.app-dashboard-grid {
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: 20px;
 }
 
-.home-main-content {
+.app-main-content {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.home-sidebar-content {
+.app-sidebar-content {
   display: flex;
   flex-direction: column;
   gap: 20px;
 }
 
-.home-panel {
+.app-panel {
   position: relative;
   overflow: hidden;
   padding: 24px;
@@ -1016,7 +1016,7 @@ button:focus-visible {
   transition: transform var(--duration-base) var(--ease-out-soft), border-color var(--duration-base) ease, box-shadow var(--duration-base) ease;
 }
 
-.home-panel::before {
+.app-panel::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
@@ -1028,29 +1028,29 @@ button:focus-visible {
   transition: opacity var(--duration-base) ease, transform var(--duration-base) var(--ease-out-soft);
 }
 
-.home-panel:hover {
+.app-panel:hover {
   transform: translateY(-4px);
   border-color: color-mix(in srgb, var(--theme-primary) 42%, transparent);
   box-shadow: 0 16px 35px rgba(0, 0, 0, 0.24);
 }
 
-.home-panel:hover::before {
+.app-panel:hover::before {
   opacity: 1;
   transform: scaleX(1);
 }
 
-.home-dashboard-grid .home-panel:nth-child(1) { animation-delay: 180ms; }
-.home-dashboard-grid .home-panel:nth-child(2) { animation-delay: 240ms; }
+.app-dashboard-grid .app-panel:nth-child(1) { animation-delay: 180ms; }
+.app-dashboard-grid .app-panel:nth-child(2) { animation-delay: 240ms; }
 
-.home-panel-header {
+.app-panel-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   margin-bottom: 22px;
 }
 
-.home-panel-header button,
-.home-panel-header a {
+.app-panel-header button,
+.app-panel-header a {
   border: none;
   background: none;
   color: var(--color-secondary);
@@ -1061,20 +1061,20 @@ button:focus-visible {
   transition: opacity var(--duration-fast) ease;
 }
 
-.home-panel-header button:hover,
-.home-panel-header a:hover {
+.app-panel-header button:hover,
+.app-panel-header a:hover {
   opacity: 0.8;
 }
 
 
 /* Servers */
 
-.home-server-list {
+.app-server-list {
   display: flex;
   flex-direction: column;
 }
 
-.home-server-item {
+.app-server-item {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1089,16 +1089,16 @@ button:focus-visible {
   transition: background var(--duration-fast) ease, transform var(--duration-fast) ease;
 }
 
-.home-server-item:hover {
+.app-server-item:hover {
   background: color-mix(in srgb, var(--theme-surface-hover) 58%, transparent);
   transform: translateX(3px);
 }
 
-.home-server-item:last-child {
+.app-server-item:last-child {
   border-bottom: none;
 }
 
-.home-server-icon {
+.app-server-icon {
   width: 40px;
   height: 40px;
   display: flex;
@@ -1111,16 +1111,16 @@ button:focus-visible {
   transition: transform var(--duration-base) var(--ease-spring);
 }
 
-.home-server-item:hover .home-server-icon {
+.app-server-item:hover .app-server-icon {
   transform: scale(1.1) rotate(-6deg);
 }
 
-.home-server-icon svg {
+.app-server-icon svg {
   width: 20px;
   height: 20px;
 }
 
-.home-server-info {
+.app-server-info {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -1128,54 +1128,54 @@ button:focus-visible {
   min-width: 0;
 }
 
-.home-server-item strong {
+.app-server-item strong {
   font-size: 13px;
   font-weight: 600;
 }
 
-.home-server-item span:not(.home-online-dot) {
+.app-server-item span:not(.app-online-dot) {
   color: var(--text-dim);
   font-size: 11px;
 }
 
-.home-server-info span {
+.app-server-info span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.home-server-icon img {
+.app-server-icon img {
   width: 100%;
   height: 100%;
   border-radius: inherit;
   object-fit: cover;
 }
 
-.home-server-arrow {
+.app-server-arrow {
   color: var(--text-dim);
 }
 
-.home-panel-empty {
+.app-panel-empty {
   margin: 16px 0 4px;
   color: var(--text-dim);
   font-size: 13px;
 }
 
-.home-panel-empty p {
+.app-panel-empty p {
   margin: 0 0 8px;
 }
 
-.home-panel-empty a {
+.app-panel-empty a {
   color: var(--color-secondary);
   font-weight: 600;
   text-decoration: none;
 }
 
-.home-panel-empty a:hover {
+.app-panel-empty a:hover {
   text-decoration: underline;
 }
 
-.home-online-dot {
+.app-online-dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -1187,17 +1187,17 @@ button:focus-visible {
    FRIENDS ONLINE
 ========================= */
 
-.home-online-panel {
+.app-online-panel {
   background: linear-gradient(180deg, rgba(17, 18, 21, 0.96), rgba(12, 13, 17, 0.98));
   border-color: rgba(148, 163, 184, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02), 0 18px 30px rgba(2, 6, 23, 0.36);
 }
 
-.home-online-panel::before {
+.app-online-panel::before {
   display: none;
 }
 
-.home-online-header {
+.app-online-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1206,7 +1206,7 @@ button:focus-visible {
   border-bottom: 1px solid rgba(148, 163, 184, 0.14);
 }
 
-.home-online-title-wrap {
+.app-online-title-wrap {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1217,19 +1217,19 @@ button:focus-visible {
   text-transform: uppercase;
 }
 
-.home-online-title-wrap svg {
+.app-online-title-wrap svg {
   width: 18px;
   height: 18px;
   color: rgba(226, 232, 240, 0.9);
 }
 
-.home-online-actions {
+.app-online-actions {
   display: flex;
   align-items: center;
   gap: 10px;
 }
 
-.home-online-count {
+.app-online-count {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1244,7 +1244,7 @@ button:focus-visible {
   line-height: 1;
 }
 
-.home-online-message-button {
+.app-online-message-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1260,25 +1260,25 @@ button:focus-visible {
   transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
 }
 
-.home-online-message-button:hover {
+.app-online-message-button:hover {
   transform: translateY(-1px);
   border-color: rgba(45, 212, 191, 0.45);
   background: rgba(45, 212, 191, 0.08);
 }
 
-.home-online-message-button svg {
+.app-online-message-button svg {
   width: 16px;
   height: 16px;
 }
 
-.home-friends-list {
+.app-friends-list {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 14px;
 }
 
-.home-friend-item {
+.app-friend-item {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1288,12 +1288,12 @@ button:focus-visible {
   transition: background 0.2s ease, transform 0.2s ease;
 }
 
-.home-friend-item:hover {
+.app-friend-item:hover {
   background: rgba(148, 163, 184, 0.06);
   transform: translateX(2px);
 }
 
-.home-friend-avatar {
+.app-friend-avatar {
   width: 42px;
   height: 42px;
   display: flex;
@@ -1309,19 +1309,19 @@ button:focus-visible {
   flex-shrink: 0;
 }
 
-.home-friend-avatar img {
+.app-friend-avatar img {
   width: 100%;
   height: 100%;
   border-radius: 50%;
   object-fit: cover;
 }
 
-.home-friend-info {
+.app-friend-info {
   flex: 1;
   min-width: 0;
 }
 
-.home-friend-info strong {
+.app-friend-info strong {
   display: block;
   font-size: 18px;
   font-weight: 600;
@@ -1329,7 +1329,7 @@ button:focus-visible {
   letter-spacing: -0.02em;
 }
 
-.home-friend-info span {
+.app-friend-info span {
   display: block;
   overflow: hidden;
   margin-top: 4px;
@@ -1339,7 +1339,7 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.home-friend-status {
+.app-friend-status {
   position: relative;
   width: 12px;
   height: 12px;
@@ -1348,7 +1348,7 @@ button:focus-visible {
   margin-left: auto;
 }
 
-.home-friend-status::after {
+.app-friend-status::after {
   content: "";
   position: absolute;
   inset: -4px;
@@ -1356,22 +1356,22 @@ button:focus-visible {
   border: 1px solid rgba(255, 255, 255, 0.2);
 }
 
-.home-friend-status.online {
+.app-friend-status.online {
   background: #34d399;
   box-shadow: 0 0 10px rgba(52, 211, 153, 0.9);
 }
 
-.home-friend-status.away {
+.app-friend-status.away {
   background: #f59e0b;
   box-shadow: 0 0 10px rgba(245, 158, 11, 0.8);
 }
 
-.home-friend-status.busy {
+.app-friend-status.busy {
   background: #ef4444;
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.8);
 }
 
-.home-friend-status.offline {
+.app-friend-status.offline {
   background: rgba(148, 163, 184, 0.8);
 }
 
@@ -1382,34 +1382,34 @@ button:focus-visible {
 
 @media (max-width: 1000px) {
 
-  .home-sidebar {
+  .app-sidebar {
     width: 210px;
   }
 
-  .home-main {
+  .app-main {
     padding: 0 30px 60px;
   }
 
-  .home-topbar {
+  .app-topbar {
     margin: 0 -30px 32px;
     padding: 20px 30px 16px;
   }
 
-  .home-featured {
+  .app-featured {
     margin: -30px -30px 36px;
     padding: 30px 30px 0;
   }
 
-  .home-featured-content {
+  .app-featured-content {
     padding-right: 36px;
     padding-left: 36px;
   }
 
-  .home-stats {
+  .app-stats {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .home-dashboard-grid {
+  .app-dashboard-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1417,24 +1417,24 @@ button:focus-visible {
 
 @media (max-width: 700px) {
 
-  .home-page {
+  .app-page {
     padding-top: 56px;
   }
 
-  .home-sidebar {
+  .app-sidebar {
     display: none;
   }
 
-  .home-main {
+  .app-main {
     padding: 0 14px calc(88px + env(safe-area-inset-bottom));
   }
 
-  .home-topbar {
+  .app-topbar {
     margin: 0 -14px 14px;
     padding: 10px 14px;
   }
 
-  .home-topbar.mobile-page-header {
+  .app-topbar.mobile-page-header {
     position: fixed;
     z-index: 100;
     top: 0;
@@ -1467,7 +1467,7 @@ button:focus-visible {
     height: 30px;
   }
 
-  .home-mobile-nav {
+  .app-mobile-nav {
     position: fixed;
     z-index: 10;
     right: 0;
@@ -1483,7 +1483,7 @@ button:focus-visible {
     backdrop-filter: blur(18px);
   }
 
-  .home-mobile-nav a {
+  .app-mobile-nav a {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -1497,16 +1497,16 @@ button:focus-visible {
     transition: transform var(--duration-fast) var(--ease-out-soft), color var(--duration-fast) ease;
   }
 
-  .home-mobile-nav a:active {
+  .app-mobile-nav a:active {
     transform: scale(0.92);
   }
 
-  .home-mobile-nav svg {
+  .app-mobile-nav svg {
     width: 21px;
     height: 21px;
   }
 
-  .home-mobile-nav a.active {
+  .app-mobile-nav a.active {
     color: var(--theme-text);
     background: linear-gradient(
       135deg,
@@ -1515,7 +1515,7 @@ button:focus-visible {
     );
   }
 
-  .home-mobile-profile-menu {
+  .app-mobile-profile-menu {
     position: fixed;
     z-index: 110;
     top: 62px;
@@ -1535,14 +1535,14 @@ button:focus-visible {
     transition: opacity 180ms ease, transform 180ms var(--ease-out-soft);
   }
 
-  .home-mobile-profile-menu.open {
+  .app-mobile-profile-menu.open {
     opacity: 1;
     pointer-events: auto;
     transform: translateY(0) scale(1);
   }
 
-  .home-mobile-profile-menu a,
-  .home-mobile-profile-menu button {
+  .app-mobile-profile-menu a,
+  .app-mobile-profile-menu button {
     display: flex;
     align-items: center;
     gap: 12px;
@@ -1560,32 +1560,32 @@ button:focus-visible {
     transition: background var(--duration-fast) ease;
   }
 
-  .home-mobile-profile-menu a:hover,
-  .home-mobile-profile-menu button:hover {
+  .app-mobile-profile-menu a:hover,
+  .app-mobile-profile-menu button:hover {
     background: var(--theme-surface-hover);
   }
 
-  .home-mobile-profile-menu button {
+  .app-mobile-profile-menu button {
     color: var(--theme-accent);
     cursor: pointer;
   }
 
-  .home-mobile-profile-menu svg {
+  .app-mobile-profile-menu svg {
     width: 19px;
     height: 19px;
   }
 
-  .home-mobile-profile-menu .home-mobile-theme-trigger {
+  .app-mobile-profile-menu .app-mobile-theme-trigger {
     color: var(--theme-text);
   }
 
-  .home-mobile-theme-trigger > span {
+  .app-mobile-theme-trigger > span {
     margin-left: auto;
     color: var(--text-label);
     font-size: 11px;
   }
 
-  .home-mobile-profile-menu .home-mobile-theme-list {
+  .app-mobile-profile-menu .app-mobile-theme-list {
     display: grid;
     gap: 3px;
     max-height: 0;
@@ -1595,13 +1595,13 @@ button:focus-visible {
     transition: max-height 220ms ease, padding 220ms ease, opacity 180ms ease;
   }
 
-  .home-mobile-profile-menu .home-mobile-theme-list.open {
+  .app-mobile-profile-menu .app-mobile-theme-list.open {
     max-height: 220px;
     padding: 3px 4px 6px;
     opacity: 1;
   }
 
-  .home-mobile-profile-menu .home-mobile-theme-list .home-theme-option {
+  .app-mobile-profile-menu .app-mobile-theme-list .app-theme-option {
     display: flex;
     align-items: center;
     gap: 10px;
@@ -1616,58 +1616,58 @@ button:focus-visible {
     text-align: left;
   }
 
-  .home-mobile-profile-menu .home-mobile-theme-list .home-theme-option:hover,
-  .home-mobile-profile-menu .home-mobile-theme-list .home-theme-option.active {
+  .app-mobile-profile-menu .app-mobile-theme-list .app-theme-option:hover,
+  .app-mobile-profile-menu .app-mobile-theme-list .app-theme-option.active {
     border-color: color-mix(in srgb, var(--theme-primary) 45%, transparent);
     background: color-mix(in srgb, var(--theme-primary) 12%, transparent);
   }
 
   /* ---------- Compact Home content ---------- */
 
-  .home-user-info {
+  .app-user-info {
     display: none;
   }
 
-  .home-user-area {
+  .app-user-area {
     gap: 10px;
   }
 
-  .home-notification,
-  .home-avatar {
+  .app-notification,
+  .app-avatar {
     width: 36px;
     height: 36px;
   }
 
   /* Featured banner: a slim hero instead of a tall card */
-  .home-featured {
+  .app-featured {
     margin: 0 -14px 14px;
     padding: 14px 14px 0;
   }
 
-  .home-featured-banner {
+  .app-featured-banner {
     min-height: 190px;
     border-radius: var(--radius-md);
   }
 
-  .home-featured-content {
+  .app-featured-content {
     min-height: 190px;
     max-width: none;
     padding: 18px;
   }
 
-  .home-featured-badge {
+  .app-featured-badge {
     margin-bottom: 10px;
     padding: 4px 10px;
     font-size: 10px;
     letter-spacing: 1.2px;
   }
 
-  .home-featured-content h1 {
+  .app-featured-content h1 {
     margin-bottom: 6px;
     font-size: 24px;
   }
 
-  .home-featured-content p {
+  .app-featured-content p {
     display: -webkit-box;
     max-width: 85%;
     margin-bottom: 12px;
@@ -1679,94 +1679,94 @@ button:focus-visible {
     -webkit-box-orient: vertical;
   }
 
-  .home-featured-cta {
+  .app-featured-cta {
     gap: 8px;
     padding: 9px 14px;
     font-size: 13px;
   }
 
-  .home-featured-controls {
+  .app-featured-controls {
     right: 12px;
     bottom: 18px;
     gap: 8px;
   }
 
-  .home-featured-arrow {
+  .app-featured-arrow {
     width: 28px;
     height: 28px;
   }
 
-  .home-featured-arrow svg {
+  .app-featured-arrow svg {
     width: 15px;
     height: 15px;
   }
 
-  .home-featured-dots {
+  .app-featured-dots {
     gap: 5px;
   }
 
-  .home-featured-dot {
+  .app-featured-dot {
     width: 6px;
     height: 6px;
   }
 
-  .home-featured-dot.active {
+  .app-featured-dot.active {
     width: 16px;
   }
 
   /* Stats: three small tiles in one row */
-  .home-stats {
+  .app-stats {
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
     margin-bottom: 16px;
   }
 
-  .home-stat-card {
+  .app-stat-card {
     padding: 12px 10px;
     gap: 2px;
     border-radius: var(--radius-md);
     min-width: 0;
   }
 
-  .home-stat-label {
+  .app-stat-label {
     font-size: 10px;
     letter-spacing: 1px;
   }
 
-  .home-stat-card strong {
+  .app-stat-card strong {
     font-size: 22px;
     line-height: 1.15;
   }
 
-  .home-stat-card .home-stat-clan {
+  .app-stat-card .app-stat-clan {
     font-size: 18px;
   }
 
-  .home-stat-detail {
+  .app-stat-detail {
     display: none;
   }
 
   /* Quick actions: three compact tiles */
-  .home-section {
+  .app-section {
     margin-bottom: 0;
   }
 
-  .home-section-heading {
+  .app-section-heading {
     margin-bottom: 8px;
   }
 
-  .home-section-heading h2,
-  .home-panel-header h2 {
+  .app-section-heading h2,
+  .app-panel-header h2 {
     font-size: 14px;
   }
 
-  .home-actions {
+  .app-actions {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 8px;
   }
 
-  .home-action-card {
+  .app-action-card {
     flex-direction: column;
     justify-content: center;
     gap: 8px;
@@ -1775,137 +1775,137 @@ button:focus-visible {
     text-align: center;
   }
 
-  .home-action-icon {
+  .app-action-icon {
     width: 34px;
     height: 34px;
   }
 
-  .home-action-icon svg {
+  .app-action-icon svg {
     width: 18px;
     height: 18px;
   }
 
-  .home-action-card h3 {
+  .app-action-card h3 {
     margin: 0;
     font-size: 12px;
   }
 
-  .home-action-card p,
-  .home-action-arrow {
+  .app-action-card p,
+  .app-action-arrow {
     display: none;
   }
 
   /* Dashboard: quick actions first, then servers, then friends */
-  .home-dashboard-grid {
+  .app-dashboard-grid {
     grid-template-columns: 1fr;
     gap: 14px;
   }
 
-  .home-main-content,
-  .home-sidebar-content {
+  .app-main-content,
+  .app-sidebar-content {
     display: contents;
   }
 
-  .home-dashboard-grid .home-section {
+  .app-dashboard-grid .app-section {
     order: -1;
   }
 
-  .home-panel {
+  .app-panel {
     padding: 14px;
     border-radius: var(--radius-md);
   }
 
-  .home-panel-header {
+  .app-panel-header {
     margin-bottom: 8px;
   }
 
-  .home-server-item {
+  .app-server-item {
     gap: 12px;
     margin: 0 -8px;
     padding: 10px 8px;
   }
 
-  .home-server-icon {
+  .app-server-icon {
     width: 34px;
     height: 34px;
   }
 
-  .home-server-icon svg {
+  .app-server-icon svg {
     width: 18px;
     height: 18px;
   }
 
-  .home-server-info {
+  .app-server-info {
     gap: 2px;
   }
 
-  .home-server-item strong {
+  .app-server-item strong {
     font-size: 14px;
   }
 
-  .home-online-header {
+  .app-online-header {
     padding-bottom: 10px;
   }
 
-  .home-online-count {
+  .app-online-count {
     min-width: 24px;
     height: 24px;
   }
 
-  .home-online-message-button {
+  .app-online-message-button {
     width: 30px;
     height: 30px;
   }
 
-  .home-friends-list {
+  .app-friends-list {
     gap: 0;
     margin-top: 6px;
   }
 
-  .home-friend-item {
+  .app-friend-item {
     min-height: 54px;
     gap: 10px;
     padding: 8px 4px;
   }
 
-  .home-friend-avatar {
+  .app-friend-avatar {
     width: 36px;
     height: 36px;
     font-size: 14px;
     box-shadow: 0 0 0 3px rgba(32, 197, 139, 0.12);
   }
 
-  .home-friend-info strong {
+  .app-friend-info strong {
     font-size: 15px;
   }
 
-  .home-friend-info span {
+  .app-friend-info span {
     margin-top: 2px;
   }
 
   /* No hover "lift" on touch screens; give a quick press effect instead */
-  .home-stat-card:hover,
-  .home-panel:hover,
-  .home-action-card:hover,
-  .home-server-item:hover,
-  .home-friend-item:hover {
+  .app-stat-card:hover,
+  .app-panel:hover,
+  .app-action-card:hover,
+  .app-server-item:hover,
+  .app-friend-item:hover {
     transform: none;
     box-shadow: none;
   }
 
-  .home-action-card:active,
-  .home-server-item:active {
+  .app-action-card:active,
+  .app-server-item:active {
     transform: scale(0.97);
   }
 }
 
-.home-logo-row {
+.app-logo-row {
   display: flex;
   align-items: center;
   width: 100%;
 }
 
-.home-sidebar-toggle {
+.app-sidebar-toggle {
   position: static;
   flex: 0 0 30px;
   margin-left: auto;

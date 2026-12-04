@@ -1,40 +1,35 @@
-import { Fragment, useEffect, useRef, useState } from "react";
-import type { CSSProperties } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 
 import { useAuth } from "@/context/AuthContext";
-import { useTheme } from "@/context/ThemeContext";
 import { useSocket } from "@/socket/SocketProvider";
-import { APP_NAV_ITEMS } from "@/constants/nav";
-import { getThemeOption, THEMES, type ThemeOption, type ThemeValue } from "@/constants/themes";
-import { formatDayLabel, formatMessageTime, isSameDay } from "@/lib/date";
+import { formatDayLabel, formatMessageTime } from "@/lib/date";
+import { getMessageGrouping, scrollToChatMessage, useChatScroll } from "@/lib/chat";
 import { renderMessageContent } from "@/lib/text";
-import BrandLogo from "@/components/navigation/BrandLogo";
 import MobilePageHeader from "@/components/navigation/MobilePageHeader";
-import { AppMobileNav, AppSidebar } from "@/components/layout/AppNavigation";
-import { ChatComposer, ChatJumpButton } from "@/components/chat/ChatComponents";
+import AppShell from "@/components/layout/AppShell";
+import {
+  ChatComposer,
+  ChatJumpButton,
+  ChatMessageRow,
+  ChatReactionPicker,
+  ChatReactionList,
+  ChatReplyPreview,
+  ChatSendFailure,
+} from "@/components/chat/ChatComponents";
 
 import {
   ArrowLeft,
   Check,
-  LogOut,
   MessageSquare,
   Pencil,
-  Palette,
-  PanelLeftClose,
-  PanelLeftOpen,
   Search,
   SendHorizonal,
-  Settings,
   Reply,
   Trash2,
   Users,
   X,
 } from "lucide-react";
 
-// Home.css owns the shared design tokens and the sidebar styles, so the
-// sidebar here is guaranteed to match Home pixel for pixel.
-import "./Home.css";
 import "./Players.css";
 
 // ---------------------------------------------------------------------------
@@ -131,8 +126,6 @@ const upsertChatMessage = (messages: ChatMessage[], nextMessage: ChatMessage) =>
   return messages.map((message) => message.id === nextMessage.id ? nextMessage : message);
 };
 
-const GROUP_WINDOW_MS = 5 * 60 * 1000;
-const NEAR_BOTTOM_PX = 150;
 // One entry per emoji: how many people used it, who they are, and whether you did.
 // In a DM there are only two people, so a reactor is either "You" or the friend.
 const getReactionSummary = (message: ChatMessage, currentUserId?: string, friendName = "Friend") => {
@@ -160,131 +153,13 @@ const FRIEND_TABS: { id: ViewTab; label: string }[] = [
 ];
 
 // ---------------------------------------------------------------------------
-// Sidebar (identical markup to Home's sidebar)
-// ---------------------------------------------------------------------------
-
-interface SidebarProps {
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
-  currentTheme: ThemeOption;
-  isThemeMenuOpen: boolean;
-  onToggleThemeMenu: () => void;
-  onSelectTheme: (value: ThemeValue) => void;
-  onLogout: () => void;
-}
-
-export function Sidebar({
-  isCollapsed,
-  onToggleCollapse,
-  currentTheme,
-  isThemeMenuOpen,
-  onToggleThemeMenu,
-  onSelectTheme,
-  onLogout,
-}: SidebarProps) {
-  return (
-    <aside className="home-sidebar">
-      <div className="home-logo-row">
-        <Link to="/home" className="home-logo">
-          <BrandLogo className="home-logo-mark" />
-          <span className="home-logo-text">LobbyOne</span>
-        </Link>
-        <button
-          className="home-sidebar-toggle"
-          type="button"
-          aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
-          onClick={onToggleCollapse}
-        >
-          {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
-        </button>
-      </div>
-
-      <nav className="home-navigation">
-        {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-          <Link key={to} to={to} className={`home-nav-link${to === "/players" ? " active" : ""}`}>
-            <Icon aria-hidden="true" />
-            <span className="home-nav-label">{label}</span>
-          </Link>
-        ))}
-      </nav>
-
-      <div className="home-sidebar-bottom">
-        <div className="home-theme-control">
-          <button
-            className="home-nav-link home-theme-trigger"
-            type="button"
-            aria-expanded={isThemeMenuOpen}
-            aria-controls="home-theme-menu"
-            onClick={onToggleThemeMenu}
-          >
-            <Palette aria-hidden="true" />
-            <span className="home-nav-label">Appearance</span>
-            <span className="home-theme-current">{currentTheme.label}</span>
-          </button>
-          <div
-            className={`home-theme-popover${isThemeMenuOpen ? " open" : ""}`}
-            id="home-theme-menu"
-            role="menu"
-            aria-label="Choose theme"
-          >
-            <span className="home-theme-menu-title">Choose theme</span>
-            {THEMES.map(({ value, label, color }) => (
-              <button
-                key={value}
-                type="button"
-                role="menuitemradio"
-                className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
-                style={{ "--theme-option-color": color } as CSSProperties}
-                aria-checked={currentTheme.value === value}
-                onClick={() => onSelectTheme(value)}
-              >
-                <span className="home-theme-swatch" />
-                <span>{label}</span>
-                {currentTheme.value === value && (
-                  <span className="home-theme-check" aria-hidden="true">✓</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <Link to="/settings" className="home-nav-link">
-          <Settings aria-hidden="true" />
-          <span className="home-nav-label">Settings</span>
-        </Link>
-        <button className="home-logout" type="button" onClick={onLogout}>
-          <LogOut aria-hidden="true" />
-          <span className="home-nav-label">Logout</span>
-        </button>
-      </div>
-    </aside>
-  );
-}
-
-export function MobileNav() {
-  return (
-    <nav className="home-mobile-nav" aria-label="Mobile navigation">
-      {APP_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-        <Link key={to} to={to} className={to === "/players" ? "active" : undefined}>
-          <Icon aria-hidden="true" />
-          <span>{label}</span>
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-// ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
 function Players() {
-  const { logout, user } = useAuth();
-  const { theme, setTheme } = useTheme();
+  const { user } = useAuth();
   const socket = useSocket();
 
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<ViewTab>("friends");
   const [friends, setFriends] = useState<Friend[]>([]);
   const [selectedFriendId, setSelectedFriendId] = useState<string | null>(null);
@@ -301,18 +176,11 @@ function Players() {
   const [chatError, setChatError] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [isAtBottom, setIsAtBottom] = useState(true);
-  const [unseenCount, setUnseenCount] = useState(0);
   // On narrow screens the page shows either the friends list or one chat (like WhatsApp).
   const [isMobileChatOpen, setIsMobileChatOpen] = useState(false);
 
   const messageListRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
-  const isAtBottomRef = useRef(true);
-  const initialScrollRef = useRef<string | null>(null);
-  const previousCountRef = useRef(0);
-
-  const currentTheme = getThemeOption(theme);
 
   useEffect(() => {
     const loadFriends = async () => {
@@ -712,51 +580,14 @@ function Players() {
   const isConversationLoaded = !!selectedFriend && loadedConversations.includes(selectedFriend._id);
   const friendName = selectedFriend ? selectedFriend.displayName || selectedFriend.username : "";
   const friendInitial = friendName.charAt(0).toUpperCase();
-
-  const handleMessageScroll = () => {
-    const container = messageListRef.current;
-    if (!container) return;
-
-    const nearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < NEAR_BOTTOM_PX;
-    isAtBottomRef.current = nearBottom;
-    setIsAtBottom(nearBottom);
-    if (nearBottom) setUnseenCount(0);
-  };
-
-  const scrollToLatest = () => {
-    messageListRef.current?.scrollTo({ top: messageListRef.current.scrollHeight, behavior: "smooth" });
-    setUnseenCount(0);
-  };
-
-  // Jump to the newest message when a conversation opens, then follow new messages
-  // only if you're already at the bottom (or you sent them yourself).
-  useEffect(() => {
-    const container = messageListRef.current;
-    if (!container || !selectedFriendId || !isConversationLoaded) return;
-
-    if (initialScrollRef.current !== selectedFriendId) {
-      initialScrollRef.current = selectedFriendId;
-      previousCountRef.current = currentMessages.length;
-      container.scrollTo({ top: container.scrollHeight, behavior: "auto" });
-      isAtBottomRef.current = true;
-      setIsAtBottom(true);
-      setUnseenCount(0);
-      return;
-    }
-
-    const added = currentMessages.length - previousCountRef.current;
-    previousCountRef.current = currentMessages.length;
-    if (added <= 0) return;
-
-    const lastMessage = currentMessages[currentMessages.length - 1];
-    if (lastMessage.sender === "me" || isAtBottomRef.current) {
-      container.scrollTo({ top: container.scrollHeight, behavior: "smooth" });
-      setUnseenCount(0);
-    } else {
-      setUnseenCount((count) => count + added);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [currentMessages.length, isConversationLoaded, selectedFriendId]);
+  const isOwnMessage = useCallback((message: ChatMessage) => message.sender === "me", []);
+  const { isAtBottom, unseenCount, handleScroll, scrollToLatest } = useChatScroll({
+    containerRef: messageListRef,
+    conversationId: selectedFriendId,
+    isLoaded: isConversationLoaded,
+    messages: currentMessages,
+    isOwnMessage,
+  });
 
   // Grow the composer with the text (up to a limit) instead of scrolling sideways.
   useEffect(() => {
@@ -766,28 +597,8 @@ function Players() {
     input.style.height = `${Math.min(input.scrollHeight, 140)}px`;
   }, [draft]);
 
-  const selectTheme = async (value: ThemeValue) => {
-    try {
-      await setTheme(value);
-      setIsThemeMenuOpen(false);
-    } catch (error) {
-      console.error("Failed to change theme:", error);
-    }
-  };
-
   return (
-    <div className={`home-page players-page${isSidebarCollapsed ? " sidebar-collapsed" : ""}`}>
-      <AppSidebar
-        activePage="players"
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed((collapsed) => !collapsed)}
-        currentTheme={currentTheme}
-        isThemeMenuOpen={isThemeMenuOpen}
-        onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}
-        onSelectTheme={(value) => void selectTheme(value)}
-        onLogout={logout}
-      />
-
+    <AppShell activePage="players" className="players-page">
       <MobilePageHeader />
 
       <main className="players-main">
@@ -897,7 +708,7 @@ function Players() {
                     <div
                       className="players-message-list"
                       ref={messageListRef}
-                      onScroll={handleMessageScroll}
+                      onScroll={handleScroll}
                       role="log"
                       aria-live="polite"
                       aria-relevant="additions"
@@ -949,12 +760,12 @@ function Players() {
 
                         {isConversationLoaded && currentMessages.map((message, index) => {
                           const previousMessage = currentMessages[index - 1];
-                          const createdAt = new Date(message.createdAt);
-                          const startsDay = !previousMessage || !isSameDay(new Date(previousMessage.createdAt), createdAt);
-                          const startsGroup =
-                            startsDay ||
-                            previousMessage.sender !== message.sender ||
-                            createdAt.getTime() - new Date(previousMessage.createdAt).getTime() > GROUP_WINDOW_MS;
+                          const { startsDay, startsGroup } = getMessageGrouping(
+                            { createdAt: message.createdAt, senderId: message.sender },
+                            previousMessage
+                              ? { createdAt: previousMessage.createdAt, senderId: previousMessage.sender }
+                              : undefined,
+                          );
 
                           const isMe = message.sender === "me";
                           const canReact = !message.isDeleted && !message.isPending && !message.isFailed;
@@ -978,18 +789,16 @@ function Players() {
                                 </div>
                               )}
 
-                              <div id={`dm-message-${message.id}`} className={rowClass}>
-                                {!isMe &&
-                                  (startsGroup ? (
-                                    <div className="players-message-avatar" aria-hidden="true">
-                                      {selectedFriend.avatar ? <img src={selectedFriend.avatar} alt="" /> : friendInitial}
-                                    </div>
-                                  ) : (
-                                    <div className="players-message-avatar-spacer" aria-hidden="true" />
-                                  ))}
-
-                                <div className="players-message-content">
-                                  {canReact && (
+                              <ChatMessageRow
+                                id={`dm-message-${message.id}`}
+                                className={rowClass}
+                                avatarClassName="players-message-avatar"
+                                avatarSpacerClassName="players-message-avatar-spacer"
+                                avatar={selectedFriend.avatar ? <img src={selectedFriend.avatar} alt="" /> : friendInitial}
+                                showAvatar={!isMe && startsGroup}
+                                showAvatarSpacer={!isMe && !startsGroup}
+                                contentClassName="players-message-content"
+                                toolbar={canReact && (
                                     <div className={`players-message-toolbar${startsGroup ? " grouped" : ""}`}>
                                       <button
                                         type="button"
@@ -1043,45 +852,56 @@ function Players() {
                                         </>
                                       )}
                                       <span className="players-toolbar-divider" />
-                                      {REACTION_OPTIONS.map((emoji) => {
-                                        const reacted = reactionSummary.some((item) => item.emoji === emoji && item.reacted);
-
-                                        return (
-                                          <button
-                                            key={emoji}
-                                            type="button"
-                                            className={`players-toolbar-emoji${reacted ? " active" : ""}`}
-                                            aria-label={`${reacted ? "Remove" : "Add"} ${emoji} reaction`}
-                                            aria-pressed={reacted}
-                                            onClick={() => void toggleMessageReaction(message.id, emoji)}
-                                          >
-                                            {emoji}
-                                          </button>
-                                        );
-                                      })}
+                                      <ChatReactionPicker
+                                        className="players-toolbar-emoji"
+                                        emojis={REACTION_OPTIONS}
+                                        isActive={(emoji) =>
+                                          reactionSummary.some((item) => item.emoji === emoji && item.reacted)
+                                        }
+                                        getAriaLabel={(emoji, active) =>
+                                          `${active ? "Remove" : "Add"} ${emoji} reaction`
+                                        }
+                                        onToggle={(emoji) => void toggleMessageReaction(message.id, emoji)}
+                                      />
                                     </div>
-                                  )}
-                                  {startsGroup && (
+                                )}
+                                header={startsGroup && (
                                     <div className="players-message-header">
                                       <time className="players-message-time" dateTime={message.createdAt}>
                                         {message.time}
                                       </time>
                                     </div>
-                                  )}
+                                )}
+                                bubbleClassName="players-message-bubble"
+                                afterBubble={
+                                  <>
+                                    {reactionSummary.length > 0 && (
+                                      <ChatReactionList
+                                        className="players-message-reactions"
+                                        buttonClassName="players-reaction-button"
+                                        reactions={reactionSummary}
+                                        disabled={message.isPending}
+                                        onToggle={(emoji) => void toggleMessageReaction(message.id, emoji)}
+                                      />
+                                    )}
 
-                                  <div className="players-message-bubble" tabIndex={0}>
+                                    {message.isFailed && (
+                                      <ChatSendFailure
+                                        className="players-send-failed"
+                                        onRetry={() => retryMessage(selectedFriend._id, message)}
+                                        onDiscard={() => discardMessage(selectedFriend._id, message.id)}
+                                      />
+                                    )}
+                                  </>
+                                }
+                              >
                                     {message.replyTo && (
-                                      <button
-                                        type="button"
+                                      <ChatReplyPreview
                                         className="players-reply-preview"
-                                        onClick={() =>
-                                          document.getElementById(`dm-message-${message.replyTo?._id}`)
-                                            ?.scrollIntoView({ behavior: "smooth", block: "center" })
-                                        }
-                                      >
-                                        <small>Replying to message</small>
-                                        <span>{message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}</span>
-                                      </button>
+                                        title="Replying to message"
+                                        content={message.replyTo.isDeleted ? "This message was deleted." : message.replyTo.content}
+                                        onJump={() => scrollToChatMessage(message.replyTo!._id, "dm-message-")}
+                                      />
                                     )}
                                     {message.isDeleted ? (
                                       <p className="players-deleted-message">This message was deleted.</p>
@@ -1092,41 +912,7 @@ function Players() {
                                       </p>
                                     )}
 
-                                  </div>
-
-                                  {reactionSummary.length > 0 && (
-                                    <div className="players-message-reactions">
-                                      {reactionSummary.map(({ emoji, count, reacted, names }) => (
-                                        <button
-                                          key={emoji}
-                                          type="button"
-                                          className={`players-reaction-button${reacted ? " active" : ""}`}
-                                          title={names.join(", ")}
-                                          aria-pressed={reacted}
-                                          aria-label={`${emoji} ${count}`}
-                                          disabled={message.isPending}
-                                          onClick={() => void toggleMessageReaction(message.id, emoji)}
-                                        >
-                                          <span aria-hidden="true">{emoji}</span>
-                                          <span>{count}</span>
-                                        </button>
-                                      ))}
-                                    </div>
-                                  )}
-
-                                  {message.isFailed && (
-                                    <div className="players-send-failed" role="alert">
-                                      <span>Not sent.</span>
-                                      <button type="button" onClick={() => retryMessage(selectedFriend._id, message)}>
-                                        Retry
-                                      </button>
-                                      <button type="button" onClick={() => discardMessage(selectedFriend._id, message.id)}>
-                                        Remove
-                                      </button>
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
+                              </ChatMessageRow>
                             </Fragment>
                           );
                         })}
@@ -1143,16 +929,9 @@ function Players() {
                   </div>
 
                   <ChatComposer
-                    className="players-message-input"
-                    containerClass="players-composer"
-                    wrapperClass="players-input-wrapper"
-                    inputClass="players-message-input"
-                    sendClass="players-send-button"
-                    errorClass="players-send-error"
-                    hintClass="players-composer-hint"
                     context={
                       (replyingTo || editingMessageId) && (
-                      <div className="players-composer-context">
+                      <div className="chat-composer-context">
                         <div>
                           <strong>{editingMessageId ? "Editing message" : "Replying to message"}</strong>
                           <span>{editingMessageId ? editDraft : replyingTo?.text}</span>
@@ -1201,8 +980,7 @@ function Players() {
         )}
       </main>
 
-      <AppMobileNav activePage="players" />
-    </div>
+    </AppShell>
   );
 }
 

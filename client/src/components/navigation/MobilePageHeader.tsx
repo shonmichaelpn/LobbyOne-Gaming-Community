@@ -27,31 +27,31 @@ function MobilePageHeader({ showOnDesktop = false }: MobilePageHeaderProps) {
 
   return (
     <>
-      <header className={`home-topbar mobile-page-header${showOnDesktop ? " show-on-desktop" : ""}`}>
+      <header className={`app-topbar mobile-page-header${showOnDesktop ? " show-on-desktop" : ""}`}>
         <Link to="/home" className="mobile-header-brand" aria-label="LobbyOne home">
           <BrandLogo className="mobile-header-brand-logo" />
           <span>LobbyOne</span>
         </Link>
-        <div className="home-user-area">
-          <button className="home-notification" type="button" aria-label="Notifications">
+        <div className="app-user-area">
+          <button className="app-notification" type="button" aria-label="Notifications">
             <Bell aria-hidden="true" />
           </button>
-          <div className="home-user">
+          <div className="app-user">
             <button
-              className="home-avatar"
+              className="app-avatar"
               type="button"
               aria-label="Open profile menu"
               aria-expanded={isProfileMenuOpen}
-              aria-controls="home-mobile-profile-menu"
+              aria-controls="app-mobile-profile-menu"
               onClick={() => setIsProfileMenuOpen((open) => !open)}
             >
               {displayName.charAt(0).toUpperCase()}
             </button>
-            <div className="home-user-info">
+            <div className="app-user-info">
               <strong>{displayName}</strong>
-              <div className="home-user-meta">
-                {user?.username && <span className="home-user-handle">@{user.username}</span>}
-                <span className="home-user-status"><i aria-hidden="true" />Online</span>
+              <div className="app-user-meta">
+                {user?.username && <span className="app-user-handle">@{user.username}</span>}
+                <span className="app-user-status"><i aria-hidden="true" />Online</span>
               </div>
             </div>
           </div>
@@ -59,8 +59,8 @@ function MobilePageHeader({ showOnDesktop = false }: MobilePageHeaderProps) {
       </header>
 
       <div
-        className={`home-mobile-profile-menu${isProfileMenuOpen ? " open" : ""}`}
-        id="home-mobile-profile-menu"
+        className={`app-mobile-profile-menu${isProfileMenuOpen ? " open" : ""}`}
+        id="app-mobile-profile-menu"
         aria-hidden={!isProfileMenuOpen}
       >
         <Link to="/settings" onClick={() => setIsProfileMenuOpen(false)}>
@@ -70,31 +70,31 @@ function MobilePageHeader({ showOnDesktop = false }: MobilePageHeaderProps) {
           <Settings aria-hidden="true" />Settings
         </Link>
         <button
-          className="home-mobile-theme-trigger"
+          className="app-mobile-theme-trigger"
           type="button"
           aria-expanded={isThemeListOpen}
-          aria-controls="home-mobile-theme-list"
+          aria-controls="app-mobile-theme-list"
           onClick={() => setIsThemeListOpen((open) => !open)}
         >
           <Palette aria-hidden="true" />Theme<span>{currentTheme.label}</span>
         </button>
         <div
-          className={`home-mobile-theme-list${isThemeListOpen ? " open" : ""}`}
-          id="home-mobile-theme-list"
+          className={`app-mobile-theme-list${isThemeListOpen ? " open" : ""}`}
+          id="app-mobile-theme-list"
           aria-label="Choose theme"
         >
           {THEMES.map(({ value, label, color }) => (
             <button
               key={value}
               type="button"
-              className={`home-theme-option${currentTheme.value === value ? " active" : ""}`}
+              className={`app-theme-option${currentTheme.value === value ? " active" : ""}`}
               style={{ "--theme-option-color": color } as CSSProperties}
               aria-pressed={currentTheme.value === value}
               onClick={() => selectTheme(value)}
             >
-              <span className="home-theme-swatch" />
+              <span className="app-theme-swatch" />
               <span>{label}</span>
-              {currentTheme.value === value && <span className="home-theme-check" aria-hidden="true">✓</span>}
+              {currentTheme.value === value && <span className="app-theme-check" aria-hidden="true">✓</span>}
             </button>
           ))}
         </div>
