@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { AtSign, Loader2, Mail, User } from "lucide-react";
+import { ArrowRight, AtSign, CircleAlert, Loader2, Mail, User } from "lucide-react";
 
 import { useAuth } from "@/context/AuthContext";
 import { fetchJson } from "@/lib/fetchJson";
 import FormField from "./FormField";
 import PasswordInput from "./PasswordInput";
+import PasswordStrength from "./PasswordStrength";
 
 function RegisterForm() {
   const navigate = useNavigate();
@@ -49,63 +50,75 @@ function RegisterForm() {
   };
 
   return (
-    <form className="register-form" onSubmit={handleSubmit}>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <FormField
-        variant="register"
         id="username"
         label="Username"
+        hideLabel
         icon={AtSign}
         type="text"
         value={username}
         onChange={(event) => setUsername(event.target.value)}
-        placeholder="yourhandle"
+        placeholder="Username"
         autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
         required
       />
 
       <FormField
-        variant="register"
         id="displayName"
         label="Display Name"
+        hideLabel
         icon={User}
         type="text"
         value={displayName}
         onChange={(event) => setDisplayName(event.target.value)}
-        placeholder="How others see you"
+        placeholder="Display Name"
         autoComplete="name"
         required
       />
 
       <FormField
-        variant="register"
         id="email"
         label="Email"
+        hideLabel
         icon={Mail}
         type="email"
         value={email}
         onChange={(event) => setEmail(event.target.value)}
-        placeholder="you@example.com"
+        placeholder="Email"
         autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
         required
       />
 
       <PasswordInput
-        variant="register"
         id="password"
         label="Password"
-        wrapClassName="register-password"
+        hideLabel
         value={password}
         onChange={(event) => setPassword(event.target.value)}
-        placeholder="At least 8 characters"
+        placeholder="Password"
         autoComplete="new-password"
+        hint={<PasswordStrength password={password} />}
         required
       />
 
-      {error && <p className="register-error" role="alert">{error}</p>}
+      {error && (
+        <p className="auth-error" role="alert">
+          <CircleAlert aria-hidden="true" size={16} />
+          <span>{error}</span>
+        </p>
+      )}
 
-      <button type="submit" className="register-submit" disabled={isLoading}>
-        {isLoading && <Loader2 className="register-spinner" aria-hidden="true" size={17} />}
+      <button type="submit" className="auth-submit" disabled={isLoading}>
+        {isLoading ? (
+          <Loader2 className="auth-spinner" aria-hidden="true" size={17} />
+        ) : null}
         {isLoading ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+        {!isLoading && <ArrowRight aria-hidden="true" size={16} />}
       </button>
     </form>
   );

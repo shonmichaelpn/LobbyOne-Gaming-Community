@@ -20,6 +20,7 @@ function PasswordInput(props: PasswordInputProps) {
           type="button"
           className="password-toggle"
           aria-label={isVisible ? "Hide password" : "Show password"}
+          aria-pressed={isVisible}
           onClick={() => setIsVisible((visible) => !visible)}
         >
           {isVisible

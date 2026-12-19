@@ -69,7 +69,7 @@ export const ThemeProvider = ({
       return;
     }
 
-    setThemeState(user.theme|| "neon-blue" );
+    setThemeState(user.theme || "neon-blue");
   }, [user]);
 
   useEffect(() => {

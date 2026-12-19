@@ -6,25 +6,25 @@
 ===================================================== */
 
 /* =====================================================
-   DEFAULT / NEON BLUE  →  "Dark Mode Pro" style
+   DEFAULT / NEON PURPLE  →  "Dark Mode Pro" style
    (calm blue primary, teal secondary, pink reserved for rare badges)
 ===================================================== */
 
 :root {
-  --theme-bg: #070b10;
-  --theme-bg-secondary: #0a0f16;
+  --theme-bg: #0a0a0f;
+  --theme-bg-secondary: #100b1b;
 
-  --theme-surface: #0f1620;
-  --theme-surface-hover: #16202e;
+  --theme-surface: #181225;
+  --theme-surface-hover: #231a35;
 
-  --theme-primary: #38bdf8;
-  --theme-secondary: #22d3ee;
-  --theme-accent: #818cf8;
+  --theme-primary: #7c3aed;
+  --theme-secondary: #a855f7;
+  --theme-accent: #ec4899;
 
   --theme-text: #f0f6fc;
-  --theme-text-secondary: #c9d1d9;
-  --theme-text-muted: #8b949e;
-  --theme-text-nav: #9da7b3;
+  --theme-text-secondary: #d8d0e5;
+  --theme-text-muted: #9f94b2;
+  --theme-text-nav: #b3a8c4;
 
   --theme-border: rgba(255, 255, 255, 0.08);
   --theme-border-soft: rgba(255, 255, 255, 0.06);
@@ -35,18 +35,18 @@
 
   --theme-gradient: linear-gradient(
     135deg,
-    #38bdf8,
-    #22d3ee
+    #7c3aed,
+    #a855f7
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #38bdf8,
-    #818cf8
+    #c8c1d3,
+    #f5d7e6
   );
 
-  --theme-glow-primary: rgba(56, 189, 248, 0.18);
-  --theme-glow-secondary: rgba(34, 211, 238, 0.14);
+  --theme-glow-primary: rgba(124, 58, 237, 0.2);
+  --theme-glow-secondary: rgba(168, 85, 247, 0.16);
 
   --theme-radius-sm: 8px;
   --theme-radius-md: 12px;
@@ -59,22 +59,22 @@
 ===================================================== */
 
 [data-theme="light"] {
-  --theme-bg: #f7f8fa;
-  --theme-bg-secondary: #eef1f4;
+  --theme-bg: #ebeaeb;
+  --theme-bg-secondary: #d9d9d9;
 
-  --theme-surface: #ffffff;
+  --theme-surface: #eaeaea;
   --theme-surface-hover: #eef2f5;
 
-  --theme-primary: #1c7ed6;
-  --theme-secondary: #0f9b96;
-  --theme-accent: #d6467f;
+  --theme-primary: #8e8e8e;
+  --theme-secondary: #bfb4c2;
+  --theme-accent: #3c2152;
 
-  --theme-text: #16181d;
-  --theme-text-secondary: #4b4f58;
+  --theme-text: #000000;
+  --theme-text-secondary: #3f3f3f;
   --theme-text-muted: #767a84;
   --theme-text-nav: #5c616b;
 
-  --theme-border: rgba(20, 20, 24, 0.10);
+  --theme-border: rgba(197, 194, 199, 0.797);
   --theme-border-soft: rgba(20, 20, 24, 0.06);
   --theme-border-subtle: rgba(20, 20, 24, 0.06);
 
@@ -83,14 +83,14 @@
 
   --theme-gradient: linear-gradient(
     135deg,
-    #1c7ed6,
-    #0f9b96
+    #ccc0bf,
+    #663576
   );
 
   --theme-gradient-accent: linear-gradient(
     135deg,
-    #1c7ed6,
-    #d6467f
+    #ce9ffd,
+    #6718de
   );
 
   --theme-glow-primary: rgba(28, 126, 214, 0.15);

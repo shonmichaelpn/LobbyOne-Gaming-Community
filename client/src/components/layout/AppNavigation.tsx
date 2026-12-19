@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { LogOut, PanelLeftClose, PanelLeftOpen, Settings } from "lucide-react";
+import { ChevronLeft, ChevronRight, LogOut, Settings } from "lucide-react";
 
 import BrandLogo from "@/components/navigation/BrandLogo";
 import { APP_NAV_ITEMS, type AppPage } from "@/constants/nav";
@@ -43,9 +43,10 @@ export function AppSidebar({
           className="app-sidebar-toggle"
           type="button"
           aria-label={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={isCollapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={onToggleCollapse}
         >
-          {isCollapsed ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
+          {isCollapsed ? <ChevronRight aria-hidden="true" /> : <ChevronLeft aria-hidden="true" />}
         </button>
       </div>
 

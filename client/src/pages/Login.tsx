@@ -1,29 +1,43 @@
-import { Link } from "react-router-dom";
+import { Server, Shield, Users } from "lucide-react";
+
 import LoginForm from "@/components/forms/LoginForm";
 import AuthPageFrame from "@/components/auth/AuthPageFrame";
-import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
+import AuthShowcase from "@/components/auth/AuthShowcase";
+import AuthHeading from "@/components/auth/AuthHeading";
+import AuthFooter from "@/components/auth/AuthFooter";
 
-import "./Login.css";
+const SHOWCASE_FEATURES = [
+  { icon: Server, title: "Your servers", text: "Channels and conversations, right where you left them." },
+  { icon: Shield, title: "Your clan", text: "Catch up with your clan chat." },
+  { icon: Users, title: "Friends online", text: "See who is around to play." },
+];
 
 const Login = () => {
   return (
-    <AuthPageFrame variant="login" backLabel="Back to Home">
-      <div className="login-heading">
-        <p className="login-eyebrow">PLAYER ACCESS</p>
-        <h1>Welcome back</h1>
-        <p className="login-subtitle">Sign in to continue your gaming journey.</p>
-      </div>
+    <AuthPageFrame
+      variant="login"
+      backLabel="Back to Home"
+      showcase={
+        <AuthShowcase
+          badge="Good to see you"
+          title="Jump back into"
+          highlight="the lobby."
+          description="Sign in to pick up where you left off."
+          features={SHOWCASE_FEATURES}
+        />
+      }
+    >
+      <AuthHeading
+        eyebrow="PLAYER ACCESS"
+        title="Welcome back"
+        subtitle="Sign in to continue your gaming journey."
+      />
 
       <LoginForm />
 
-      <div className="login-divider">
-        <span>OR</span>
-      </div>
-      <GoogleAuthButton className="google-login" />
-      <p className="login-register">
-        Don't have an account? <Link to="/register">Sign up now</Link>
-      </p>
+      <AuthFooter prompt="Don't have an account?" linkTo="/register" linkLabel="Sign up now" />
     </AuthPageFrame>
   );
 };
+
 export default Login;

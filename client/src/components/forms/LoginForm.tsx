@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Loader2, Mail } from "lucide-react";
+import { ArrowRight, CircleAlert, Loader2, Mail } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useAuth } from "@/context/AuthContext";
@@ -47,9 +47,8 @@ function LoginForm() {
   };
 
   return (
-    <form className="login-form" onSubmit={handleSubmit}>
+    <form className="auth-form" onSubmit={handleSubmit}>
       <FormField
-        variant="login"
         id="email"
         label="Email"
         icon={Mail}
@@ -58,11 +57,12 @@ function LoginForm() {
         onChange={(event) => setEmail(event.target.value)}
         placeholder="you@example.com"
         autoComplete="email"
+        autoCapitalize="none"
+        spellCheck={false}
         required
       />
 
       <PasswordInput
-        variant="login"
         id="password"
         label="Password"
         value={password}
@@ -72,20 +72,28 @@ function LoginForm() {
         required
       />
 
-      {error && <p className="login-error" role="alert">{error}</p>}
+      {error && (
+        <p className="auth-error" role="alert">
+          <CircleAlert aria-hidden="true" size={16} />
+          <span>{error}</span>
+        </p>
+      )}
 
-      <div className="login-options">
-        <label className="remember-me">
+      <div className="auth-options">
+        <label className="auth-check">
           <input type="checkbox" />
-          <span className="remember-box" aria-hidden="true" />
+          <span className="auth-check-box" aria-hidden="true" />
           <span>Remember me</span>
         </label>
-        <button type="button" className="forgot-password">Forgot password?</button>
+        <button type="button" className="auth-link-button">Forgot password?</button>
       </div>
 
-      <button type="submit" className="login-submit" disabled={isLoading}>
-        {isLoading && <Loader2 className="login-spinner" aria-hidden="true" size={17} />}
+      <button type="submit" className="auth-submit" disabled={isLoading}>
+        {isLoading ? (
+          <Loader2 className="auth-spinner" aria-hidden="true" size={17} />
+        ) : null}
         {isLoading ? "LOGGING IN..." : "LOGIN"}
+        {!isLoading && <ArrowRight aria-hidden="true" size={16} />}
       </button>
     </form>
   );

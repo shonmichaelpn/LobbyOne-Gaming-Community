@@ -7,7 +7,7 @@ export type ThemeOption = {
 };
 
 export const THEMES: ThemeOption[] = [
-  { value: "neon-blue", label: "Neon Blue", color: "linear-gradient(135deg, #7c3aed, #06b6d4)" },
+  { value: "neon-blue", label: "Neon Purple", color: "linear-gradient(135deg, #7c3aed, #a855f7)" },
   { value: "light", label: "Light", color: "linear-gradient(135deg, #ffffff, #b9bdc9)" },
   { value: "dark", label: "Dark", color: "linear-gradient(135deg, #35363c, #999aa2)" },
   { value: "neon-red", label: "Neon Red", color: "linear-gradient(135deg, #ff304f, #ffb11b)" },

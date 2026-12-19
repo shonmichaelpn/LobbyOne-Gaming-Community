@@ -4,36 +4,42 @@ import { Link } from "react-router-dom";
 
 import BrandLogo from "@/components/navigation/BrandLogo";
 
+import "@/styles/auth.css";
+
 type AuthPageVariant = "login" | "register";
 
-export default function AuthPageFrame({
-  variant,
-  backLabel,
-  children,
-}: {
+type AuthPageFrameProps = {
   variant: AuthPageVariant;
   backLabel: string;
+  /** Left-hand panel shown beside the card on wide screens (see AuthShowcase). */
+  showcase?: ReactNode;
   children: ReactNode;
-}) {
-  return (
-    <main className={`${variant}-page`}>
-      <div className={`${variant}-orb ${variant}-orb-one`} />
-      <div className={`${variant}-orb ${variant}-orb-two`} />
-      <div className={`${variant}-grid`} />
+};
 
-      <header className={`${variant}-header`}>
-        <Link to="/" className={`${variant}-brand`}>
-          <BrandLogo className={`${variant}-brand-mark`} />
+// The frame both auth pages share: background, header, and the card layout.
+export default function AuthPageFrame({ variant, backLabel, showcase, children }: AuthPageFrameProps) {
+  return (
+    <main className={`auth-page auth-page--${variant}`}>
+      <div className="auth-orb auth-orb-one" aria-hidden="true" />
+      <div className="auth-orb auth-orb-two" aria-hidden="true" />
+      <div className="auth-grid" aria-hidden="true" />
+
+      <header className="auth-header">
+        <Link to="/" className="auth-brand">
+          <BrandLogo className="auth-brand-mark" />
           LobbyOne
         </Link>
-        <Link to="/" className={`${variant}-back`}>
+        <Link to="/" className="auth-back">
           <ArrowLeft aria-hidden="true" size={15} />
           {backLabel}
         </Link>
       </header>
 
-      <section className={`${variant}-content`}>
-        <div className={`${variant}-card`}>{children}</div>
+      <section className="auth-content">
+        <div className="auth-layout">
+          {showcase}
+          <div className="auth-card">{children}</div>
+        </div>
       </section>
     </main>
   );

@@ -174,29 +174,32 @@ button:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 24px;
-  width: 24px;
-  height: 24px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
   padding: 0;
 
-  border: 0;
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--theme-primary) 38%, var(--theme-border));
+  border-radius: 9px;
 
-  background: transparent;
-  color: var(--text-nav);
+  background: color-mix(in srgb, var(--theme-primary) 13%, var(--theme-surface));
+  box-shadow: 0 3px 10px color-mix(in srgb, var(--theme-primary) 12%, transparent);
+  color: var(--theme-primary);
   cursor: pointer;
-  transition: background 0.2s ease, color 0.2s ease, transform var(--duration-fast) var(--ease-out-soft);
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform var(--duration-fast) var(--ease-out-soft);
 }
 
 .app-sidebar-toggle:hover {
-  background: var(--theme-border);
+  border-color: var(--theme-primary);
+  background: color-mix(in srgb, var(--theme-primary) 24%, var(--theme-surface));
   color: var(--text-primary);
-  transform: scale(1.06);
+  transform: translateX(2px);
 }
 
 .app-sidebar-toggle svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2.5;
 }
 
 
@@ -266,6 +269,7 @@ button:focus-visible {
   width: 76px;
   padding-right: 10px;
   padding-left: 10px;
+  overflow: visible;
 }
 
 .sidebar-collapsed .app-logo {
@@ -1955,7 +1959,8 @@ button:focus-visible {
 .app-logo-row {
   display: flex;
   align-items: center;
-  width: 100%;
+  /* Its existing horizontal margins provide the inset; 100% overflowed those margins. */
+  width: auto;
 }
 
 .app-sidebar-toggle {

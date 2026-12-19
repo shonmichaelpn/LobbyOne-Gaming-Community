@@ -40,4 +40,7 @@ clanMemberSchema.index(
   }
 );
 
+// Used when resolving the signed-in user's clan before loading clan chat.
+clanMemberSchema.index({ user: 1 });
+
 export default mongoose.model("ClanMember", clanMemberSchema);
