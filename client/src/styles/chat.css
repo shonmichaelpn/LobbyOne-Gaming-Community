@@ -240,7 +240,7 @@
 
 .chat-message-row .chat-message-bubble [class$="message-text"],
 .chat-message-row .servers-message-bubble [class$="message-text"] {
-  color: #f8fafc;
+  color: var(--theme-text);
   font-size: 14px;
   line-height: 1.45;
 }

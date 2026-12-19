@@ -23,8 +23,18 @@ export default function AppShell({ activePage, className = "", children }: AppSh
   const { logout } = useAuth();
   const { theme, setTheme } = useTheme();
 
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => localStorage.getItem("lobbyone.sidebar.collapsed") === "true",
+  );
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
+
+  const toggleSidebar = () => {
+    setIsCollapsed((collapsed) => {
+      const nextCollapsed = !collapsed;
+      localStorage.setItem("lobbyone.sidebar.collapsed", String(nextCollapsed));
+      return nextCollapsed;
+    });
+  };
 
   const selectTheme = (value: ThemeValue) => {
     void setTheme(value);
@@ -40,7 +50,7 @@ export default function AppShell({ activePage, className = "", children }: AppSh
       <AppSidebar
         activePage={activePage}
         isCollapsed={isCollapsed}
-        onToggleCollapse={() => setIsCollapsed((collapsed) => !collapsed)}
+        onToggleCollapse={toggleSidebar}
         currentTheme={getThemeOption(theme)}
         isThemeMenuOpen={isThemeMenuOpen}
         onToggleThemeMenu={() => setIsThemeMenuOpen((open) => !open)}

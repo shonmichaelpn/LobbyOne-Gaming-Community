@@ -285,6 +285,57 @@ button:focus-visible {
   padding-left: 10px;
 }
 
+/* A compact floating palette keeps the collapsed navigation uncluttered. */
+.sidebar-collapsed .app-theme-popover {
+  z-index: 2147483647;
+  left: 0;
+  bottom: calc(100% + 8px);
+  width: 56px;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  padding: 7px;
+  border-color: color-mix(in srgb, var(--theme-primary) 30%, var(--theme-border));
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--theme-surface) 96%, var(--theme-bg));
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.34), 0 0 0 1px color-mix(in srgb, var(--theme-primary) 8%, transparent);
+  transform: translateY(6px) scale(0.96);
+  transform-origin: bottom center;
+}
+
+.sidebar-collapsed .app-theme-popover.open {
+  transform: translate(0, 0) scale(1);
+}
+
+.sidebar-collapsed .app-theme-menu-title,
+.sidebar-collapsed .app-theme-check {
+  display: none;
+}
+
+.sidebar-collapsed .app-theme-option {
+  justify-content: center;
+  min-height: 42px;
+  padding: 4px;
+  border-radius: 10px;
+  font-size: 0;
+}
+
+.sidebar-collapsed .app-theme-option:hover,
+.sidebar-collapsed .app-theme-option:focus-visible {
+  transform: scale(1.04);
+}
+
+.sidebar-collapsed .app-theme-swatch {
+  width: 27px;
+  height: 27px;
+  border-radius: 8px;
+  box-shadow: 0 3px 8px color-mix(in srgb, var(--theme-option-color) 34%, transparent);
+}
+
+.sidebar-collapsed .app-theme-option.active {
+  border-color: transparent;
+  background: transparent;
+}
+
 .sidebar-collapsed .app-logo-row {
   position: relative;
   justify-content: center;
